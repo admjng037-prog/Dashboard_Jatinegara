@@ -2085,7 +2085,7 @@ function isOutletInHub(outletName, hub) {
                             
                             let pOutletCode = String(row[1] || "").trim().substring(0, 2);
                             let pProduk = String(row[4] || "").trim().toUpperCase();
-                            let pNominal = parseFloat(row[6]) || 0;
+                            let pNominal = parseNominal(row[6]);
                             let pStatus = String(row[statusColIdx] || "").trim().toUpperCase();
                             
                             const validActiveStatus = ["AKAD BELUM BOOKING", "PENDING AKAD", "APPROVED", "PROSES APPROVED", "PROSES ANALIS", "COLLECT DATA"];
@@ -3141,7 +3141,7 @@ function isOutletInHub(outletName, hub) {
                 let tipeSales = String(row[colTipeSales] || "").trim();
                 let namaSales = String(row[colNamaSales] || "").trim();
                 let produk = String(row[colProduk] || "").trim();
-                let nominal = parseFloat(row[colNominal]) || 0;
+                let nominal = parseNominal(row[colNominal]);
                 
                 let statusRaw = String(row[colProgress] || "").trim().toUpperCase();
                 
