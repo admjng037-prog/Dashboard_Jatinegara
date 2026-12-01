@@ -990,8 +990,30 @@ document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
                         <div style="padding: 20px;" id="pipeline-cancel-bars"></div>
                     </div>
 
-                    <!-- TAMBAHAN TABEL RINCIAN DATA -->
-                    <div class="section-subtitle" id="pipeline-table-title">Rincian Pipeline</div>
+                    <!-- TAMBAHAN TABEL RINCIAN DATA + FILTER CHECKLIST -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin: 25px 0 15px 0; flex-wrap: wrap; gap: 12px;">
+                        <div class="section-subtitle" id="pipeline-table-title" style="margin: 0;">Rincian Pipeline</div>
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+                            <div class="filter-group" style="min-width: 180px;">
+                                <label>JENIS PRODUK</label>
+                                <div class="checkbox-dropdown">
+                                    <div class="checkbox-dropdown-title" onclick="togglePipelineChecklist('pipeline-table-produk-list')">
+                                        <span id="pipeline-table-produk-text">Semua Produk</span> <span>▼</span>
+                                    </div>
+                                    <div class="checkbox-dropdown-list" id="pipeline-table-produk-list"></div>
+                                </div>
+                            </div>
+                            <div class="filter-group" style="min-width: 220px;">
+                                <label>PROGRESS</label>
+                                <div class="checkbox-dropdown">
+                                    <div class="checkbox-dropdown-title" onclick="togglePipelineChecklist('pipeline-table-progress-list')">
+                                        <span id="pipeline-table-progress-text">Semua Progress</span> <span>▼</span>
+                                    </div>
+                                    <div class="checkbox-dropdown-list" id="pipeline-table-progress-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <div class="table-card">
                         <div style="padding: 15px 20px; font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border-color);" id="pipeline-table-count">
                             0 baris
@@ -2574,13 +2596,51 @@ function isOutletInHub(outletName, hub) {
                 textEl.innerText = "Pilih Bulan";
             }
         }
-        // Menutup dropdown bulan jika user klik di luar kotak
+        // Menutup semua dropdown checklist jika user klik di luar kotak
         document.addEventListener('click', function(e) {
             if (!e.target.closest('.checkbox-dropdown')) {
-                let list = document.getElementById('book-bulan-list');
-                if (list) list.classList.remove('show');
+                document.querySelectorAll('.checkbox-dropdown-list').forEach(el => el.classList.remove('show'));
             }
         });
+
+        function togglePipelineChecklist(targetId) {
+            document.querySelectorAll('.checkbox-dropdown-list').forEach(el => {
+                if (el.id !== targetId) el.classList.remove('show');
+            });
+            let target = document.getElementById(targetId);
+            if (target) target.classList.toggle('show');
+        }
+
+        function toggleAllPipelineCheckboxes(masterCb, itemClass, textId, allLabel) {
+            document.querySelectorAll('.' + itemClass).forEach(cb => cb.checked = masterCb.checked);
+            updatePipelineChecklistText(masterCb.id, itemClass, textId, allLabel);
+            renderPipelineDashboard();
+        }
+
+        function onPipelineCheckboxChange(masterId, itemClass, textId, allLabel) {
+            let masterCb = document.getElementById(masterId);
+            let items = Array.from(document.querySelectorAll('.' + itemClass));
+            if (masterCb) masterCb.checked = items.length > 0 && items.every(cb => cb.checked);
+            updatePipelineChecklistText(masterId, itemClass, textId, allLabel);
+            renderPipelineDashboard();
+        }
+
+        function updatePipelineChecklistText(masterId, itemClass, textId, allLabel) {
+            let textEl = document.getElementById(textId);
+            if (!textEl) return;
+            let items = Array.from(document.querySelectorAll('.' + itemClass));
+            let checked = items.filter(cb => cb.checked);
+
+            if (items.length > 0 && checked.length === items.length) {
+                textEl.innerText = allLabel;
+            } else if (checked.length === 1) {
+                textEl.innerText = checked[0].value;
+            } else if (checked.length > 1) {
+                textEl.innerText = checked.length + " Dipilih";
+            } else {
+                textEl.innerText = "Tidak Ada Dipilih";
+            }
+        }
 
         function renderBookingFiltersAndDashboard() {
             let bookData = RAW.booking;
@@ -3080,6 +3140,29 @@ function isOutletInHub(outletName, hub) {
             // Masukkan opsi progress ke dropdown select
             if(selProgress) Array.from(progressList).sort().forEach(p => selProgress.add(new Option(p, p)));
 
+            // Isi Checklist Jenis Produk di atas tabel
+            let prodListEl = document.getElementById("pipeline-table-produk-list");
+            if (prodListEl) {
+                let targetProducts = CURRENT_MENU === "PIPELINE_KONSUMER" ? ["Fleksi", "Griya"] : ["KUR", "BWU"];
+                let prodHtml = `<label><input type="checkbox" id="pipe-prod-all" checked onchange="toggleAllPipelineCheckboxes(this, 'pipe-prod-cb', 'pipeline-table-produk-text', 'Semua Produk')"> <b>Semua Produk</b></label>`;
+                targetProducts.forEach(p => {
+                    prodHtml += `<label><input type="checkbox" class="pipe-prod-cb" value="${p}" checked onchange="onPipelineCheckboxChange('pipe-prod-all', 'pipe-prod-cb', 'pipeline-table-produk-text', 'Semua Produk')"> ${p}</label>`;
+                });
+                prodListEl.innerHTML = prodHtml;
+                document.getElementById("pipeline-table-produk-text").innerText = "Semua Produk";
+            }
+
+            // Isi Checklist Progress di atas tabel (menyesuaikan kolom Progress)
+            let progListEl = document.getElementById("pipeline-table-progress-list");
+            if (progListEl) {
+                let progHtml = `<label><input type="checkbox" id="pipe-prog-all" checked onchange="toggleAllPipelineCheckboxes(this, 'pipe-prog-cb', 'pipeline-table-progress-text', 'Semua Progress')"> <b>Semua Progress</b></label>`;
+                Array.from(progressList).sort().forEach(p => {
+                    progHtml += `<label><input type="checkbox" class="pipe-prog-cb" value="${p}" checked onchange="onPipelineCheckboxChange('pipe-prog-all', 'pipe-prog-cb', 'pipeline-table-progress-text', 'Semua Progress')"> ${p}</label>`;
+                });
+                progListEl.innerHTML = progHtml;
+                document.getElementById("pipeline-table-progress-text").innerText = "Semua Progress";
+            }
+
             renderPipelineDashboard();
         }
 
@@ -3131,6 +3214,10 @@ function isOutletInHub(outletName, hub) {
                 "COLLECT DATA", "CANCEL"
             ];
 
+            // Ambil pilihan aktif dari filter checklist tabel
+            let selectedTableProds = Array.from(document.querySelectorAll(".pipe-prod-cb:checked")).map(cb => cb.value);
+            let selectedTableProgress = Array.from(document.querySelectorAll(".pipe-prog-cb:checked")).map(cb => cb.value);
+
             let tableRowsHtml = [];
 
             for(let r = 1; r < pipelineData.length; r++) {
@@ -3180,30 +3267,32 @@ function isOutletInHub(outletName, hub) {
                         productStats[matchedProd].statusMap[statusRaw].nominal += nominal;
                     }
 
-                    // Menyiapkan Data untuk Tabel Rincian
-                    let tglObj = new Date(row[0]);
-                    let tglStr = !isNaN(tglObj.getTime()) ? tglObj.getDate() + " " + tglObj.toLocaleString('id-ID', {month:'short'}).toUpperCase() : "-";
-                    let namaDebitur = String(row[colDebitur] || "-").trim();
-                    let namaInstansi = String(row[colInstansi] || "-").trim();
-                    let formattedNominal = "Rp " + formatM(nominal / 1e9);
+                    // Filter khusus tabel berdasarkan checklist Jenis Produk & Progress
+                    if (selectedTableProds.includes(matchedProd) && selectedTableProgress.includes(statusRaw)) {
+                        let tglObj = new Date(row[0]);
+                        let tglStr = !isNaN(tglObj.getTime()) ? tglObj.getDate() + " " + tglObj.toLocaleString('id-ID', {month:'short'}).toUpperCase() : "-";
+                        let namaDebitur = String(row[colDebitur] || "-").trim();
+                        let namaInstansi = String(row[colInstansi] || "-").trim();
+                        let formattedNominal = "Rp " + formatM(nominal / 1e9);
 
-                    let badgeClass = "ns";
-                    if (statusRaw === "BOOKING") badgeClass = "green";
-                    if (statusRaw === "CANCEL") badgeClass = "red";
+                        let badgeClass = "ns";
+                        if (statusRaw === "BOOKING") badgeClass = "green";
+                        if (statusRaw === "CANCEL") badgeClass = "red";
 
-                    tableRowsHtml.push(`
-                        <tr>
-                            <td>${tglStr}</td>
-                            <td><span class="badge-cell ns" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#475569;">${menuLabel}</span></td>
-                            <td><b>${namaSales}</b></td>
-                            <td>${produk}</td>
-                            <td>${namaDebitur}</td>
-                            <td>${namaInstansi}</td>
-                            <td>${outlet}</td>
-                            <td>${formattedNominal}</td>
-                            <td><span class="badge-cell ${badgeClass}" style="font-size: 11px; padding: 4px 8px;">${statusRaw}</span></td>
-                        </tr>
-                    `);
+                        tableRowsHtml.push(`
+                            <tr>
+                                <td>${tglStr}</td>
+                                <td><span class="badge-cell ns" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#475569;">${menuLabel}</span></td>
+                                <td><b>${namaSales}</b></td>
+                                <td>${produk}</td>
+                                <td>${namaDebitur}</td>
+                                <td>${namaInstansi}</td>
+                                <td>${outlet}</td>
+                                <td>${formattedNominal}</td>
+                                <td><span class="badge-cell ${badgeClass}" style="font-size: 11px; padding: 4px 8px;">${statusRaw}</span></td>
+                            </tr>
+                        `);
+                    }
                 }
             }
 
