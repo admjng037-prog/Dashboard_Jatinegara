@@ -276,11 +276,14 @@
             </div>
             
 			<div class="menu-category">Menu Utama</div>
-            <ul class="menu-list">
-                <li class="menu-item active" onclick="switchMenu('SCORE_PMS', this)">
-    <span class="icon">🏆</span> Score PMS
-</li>
-            </ul>
+<ul class="menu-list">
+    <li class="menu-item active" onclick="switchMenu('SCORE_PMS', this)">
+        <span class="icon">🏆</span> Score PMS
+    </li>
+    <li class="menu-item" onclick="switchMenu('PROFIT_LOSS', this)">
+        <span class="icon">💰</span> Profit and Loss
+    </li>
+</ul>
             <div class="menu-category">Dana & Kredit</div>
             <ul class="menu-list">
                 <li class="menu-item" onclick="switchMenu('DPK', this)">
@@ -402,6 +405,10 @@
                 title: "Score PMS Cabang",
                 type: "pms"
             },
+			"PROFIT_LOSS": {
+				title: "Profit and Loss Cabang",
+				type: "profit_loss"
+			},
             "DPK": {
                 title: "Dashboard DPK Cabang",
                 products: ["Total DPK", "Tabungan All", "Tabungan exc. WEM Private", "Tabungan WEM Private", "Giro", "Deposito"],
@@ -828,6 +835,43 @@ document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
                 `;
                 renderPMSDashboard();
             }
+			else if (cfg.type === "profit_loss") {
+    filterArea.innerHTML = `
+        <div class="filter-group">
+            <label>NAMA CABANG</label>
+            <select id="pnl-cabang" onchange="renderProfitLossDashboard()">
+                <option value="ALL">Semua Cabang</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>BULAN</label>
+            <div class="checkbox-dropdown">
+                <div class="checkbox-dropdown-title" onclick="togglePnlMonthDropdown(event)">
+                    <span id="pnl-bulan-text">Semua Bulan</span> <span>▼</span>
+                </div>
+                <div class="checkbox-dropdown-list" id="pnl-bulan-list"></div>
+            </div>
+        </div>
+        <div class="update-data-badge" id="pnl-update-date">Berdasarkan data sheet FEEBASED</div>
+        <button class="refresh-btn" onclick="fetchAPI(true)">🔄 Refresh Data</button>
+    `;
+
+    contentArea.innerHTML = `
+        <div class="kpi-grid" id="pnl-scorecards" style="margin-bottom: 30px;"></div>
+
+        <div class="section-subtitle">Matriks Data Profit and Loss Cabang</div>
+        <div class="table-card" style="padding: 10px;">
+            <div class="table-responsive pms-responsive">
+                <table class="kpi-table pms-table" id="pnl-table">
+                    <thead id="pnl-table-head"></thead>
+                    <tbody id="pnl-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    `;
+
+    renderProfitLossFiltersAndDashboard();
+}
             else if(cfg.type === "dpk_detail") {
                 filterArea.innerHTML = `
                     <div class="filter-group"><label>OUTLET</label><select id="outlet-select" onchange="renderDpkDetailDashboard()"><option value="ALL">Semua Cabang</option></select></div>
@@ -3812,6 +3856,256 @@ document.getElementById("gl-table-body").innerHTML = tbodyHtml || `<tr><td colsp
 
     // Download file Excel
     XLSX.writeFile(wb, `Data_Gainer_Looser_${dateStr}.xlsx`);
+}
+// ========================================================
+// MENU PROFIT AND LOSS (SUMBER DATA: SHEET FEEBASED)
+// ========================================================
+const PNL_ITEMS = [
+    { label: "Interest Income",  color: "#0ea5e9", colReal: 4,  colTProp: 5,  colTFY: 6,  colAchv: 7  },
+    { label: "FTP Charge",       color: "#6366f1", colReal: 9,  colTProp: 10, colTFY: 11, colAchv: 12 },
+    { label: "Interest Expense", color: "#f59e0b", colReal: 14, colTProp: 15, colTFY: 16, colAchv: 17 },
+    { label: "FBI",              color: "#10b981", colReal: 24, colTProp: 25, colTFY: 26, colAchv: 27 },
+    { label: "Recovery",         color: "#14b8a6", colReal: 29, colTProp: 30, colTFY: 31, colAchv: 32 },
+    { label: "Opex",             color: "#f97316", colReal: 34, colTProp: 35, colTFY: 36, colAchv: 37 },
+    { label: "PPOP",             color: "#22c55e", colReal: 39, colTProp: 40, colTFY: 41, colAchv: 42 },
+    { label: "CKPN",             color: "#ef4444", colReal: 44, colTProp: 45, colTFY: 46, colAchv: 47 },
+    { label: "PBT",              color: "#8b5cf6", colReal: 49, colTProp: 50, colTFY: 51, colAchv: 52 }
+];
+
+function parsePnlNumber(val) {
+    if (val === null || val === undefined || val === "") return 0;
+    if (typeof val === "number") return isNaN(val) ? 0 : val;
+    let str = String(val).replace(/Rp/gi, "").replace(/\s+/g, "").trim();
+    if (str.includes(".") && str.includes(",")) {
+        if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
+            str = str.replace(/\./g, "").replace(",", ".");
+        } else {
+            str = str.replace(/,/g, "");
+        }
+    } else if (str.includes(",")) {
+        str = str.replace(",", ".");
+    }
+    return parseFloat(str) || 0;
+}
+
+function parsePnlPercent(val) {
+    if (val === null || val === undefined || val === "") return null;
+    if (typeof val === "number") return isNaN(val) ? null : val * 100;
+    let str = String(val).replace("%", "").replace(",", ".").trim();
+    let num = parseFloat(str);
+    return isNaN(num) ? null : num;
+}
+
+function sortMonthLabels(monthArr) {
+    const order = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Mei: 5, Jun: 6, Jul: 7, Aug: 8, Agu: 8, Sep: 9, Oct: 10, Okt: 10, Nov: 11, Dec: 12, Des: 12 };
+    return monthArr.sort((a, b) => {
+        let [mA, yA] = a.split("-");
+        let [mB, yB] = b.split("-");
+        let yearDiff = (parseInt(yA, 10) || 0) - (parseInt(yB, 10) || 0);
+        if (yearDiff !== 0) return yearDiff;
+        return (order[mA] || 99) - (order[mB] || 99);
+    });
+}
+
+function togglePnlMonthDropdown(e) {
+    if (e) e.stopPropagation();
+    const list = document.getElementById("pnl-bulan-list");
+    if (list) list.classList.toggle("show");
+}
+
+function toggleAllPnlMonths(masterCb) {
+    document.querySelectorAll(".pnl-month-cb").forEach(cb => cb.checked = masterCb.checked);
+    updatePnlMonthText();
+    renderProfitLossDashboard();
+}
+
+function onPnlMonthChange() {
+    const masterCb = document.getElementById("pnl-bulan-all");
+    const items = Array.from(document.querySelectorAll(".pnl-month-cb"));
+    if (masterCb) masterCb.checked = items.length > 0 && items.every(cb => cb.checked);
+    updatePnlMonthText();
+    renderProfitLossDashboard();
+}
+
+function updatePnlMonthText() {
+    const textEl = document.getElementById("pnl-bulan-text");
+    if (!textEl) return;
+    const items = Array.from(document.querySelectorAll(".pnl-month-cb"));
+    const checked = items.filter(cb => cb.checked);
+
+    if (items.length > 0 && checked.length === items.length) {
+        textEl.innerText = "Semua Bulan";
+    } else if (checked.length === 1) {
+        textEl.innerText = checked[0].value;
+    } else if (checked.length > 1) {
+        textEl.innerText = checked.length + " Bulan Terpilih";
+    } else {
+        textEl.innerText = "Pilih Bulan";
+    }
+}
+
+function renderProfitLossFiltersAndDashboard() {
+    const fbData = RAW.feebased;
+    if (!fbData || fbData.length <= 3) {
+        document.getElementById("pnl-scorecards").innerHTML =
+            `<div style="padding:20px; color:var(--text-muted);">Data sheet FEEBASED belum tersedia. Pastikan Apps Script sudah di-deploy ulang.</div>`;
+        return;
+    }
+
+    const cabangSet = new Set();
+    const bulanSet = new Set();
+
+    for (let r = 3; r < fbData.length; r++) {
+        const row = fbData[r];
+        if (!row) continue;
+        const bulan = formatTargetHeader(row[0]);
+        const cabang = String(row[1] || "").trim();
+        if (!bulan || !cabang || cabang.toLowerCase().includes("nama cabang")) continue;
+
+        bulanSet.add(bulan);
+        cabangSet.add(cabang);
+    }
+
+    const selCabang = document.getElementById("pnl-cabang");
+    if (selCabang && selCabang.options.length <= 1) {
+        Array.from(cabangSet).sort().forEach(c => selCabang.add(new Option(c, c)));
+    }
+
+    const bulanListEl = document.getElementById("pnl-bulan-list");
+    if (bulanListEl && bulanListEl.children.length === 0) {
+        const sortedMonths = sortMonthLabels(Array.from(bulanSet));
+        let html = `<label><input type="checkbox" id="pnl-bulan-all" checked onchange="toggleAllPnlMonths(this)"> <b>Semua Bulan</b></label>`;
+        sortedMonths.forEach(m => {
+            html += `<label><input type="checkbox" class="pnl-month-cb" value="${m}" checked onchange="onPnlMonthChange()"> ${m}</label>`;
+        });
+        bulanListEl.innerHTML = html;
+        updatePnlMonthText();
+    }
+
+    renderProfitLossDashboard();
+}
+
+function renderProfitLossDashboard() {
+    const fbData = RAW.feebased;
+    if (!fbData || fbData.length <= 3) return;
+
+    const selCabang = document.getElementById("pnl-cabang");
+    const fCabang = selCabang ? selCabang.value : "ALL";
+    const selectedMonths = Array.from(document.querySelectorAll(".pnl-month-cb:checked")).map(cb => cb.value);
+
+    const monthOrder = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Mei: 5, Jun: 6, Jul: 7, Aug: 8, Agu: 8, Sep: 9, Oct: 10, Okt: 10, Nov: 11, Dec: 12, Des: 12 };
+    const getMonthRank = (mStr) => {
+        let [m, y] = mStr.split("-");
+        return ((parseInt(y, 10) || 0) * 100) + (monthOrder[m] || 0);
+    };
+
+    // Ambil posisi terakhir (Last Position) per cabang dari bulan yang diceklis
+    const branchMap = {};
+    for (let r = 3; r < fbData.length; r++) {
+        const row = fbData[r];
+        if (!row) continue;
+        const bulan = formatTargetHeader(row[0]);
+        const cabang = String(row[1] || "").trim();
+        if (!bulan || !cabang || cabang.toLowerCase().includes("nama cabang")) continue;
+        if (!selectedMonths.includes(bulan)) continue;
+        if (fCabang !== "ALL" && cabang !== fCabang) continue;
+
+        const mRank = getMonthRank(bulan);
+        if (!branchMap[cabang] || mRank >= branchMap[cabang].latestRank) {
+            branchMap[cabang] = { cabang, latestRank: mRank, latestRow: row };
+        }
+    }
+
+    const branches = Object.values(branchMap);
+    const headStyle = "font-size: 14px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;";
+    const fmt = (v) => v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // 1. RENDER 9 KARTU SCORECARD (LAST POSITION)
+    let cardsHtml = "";
+    PNL_ITEMS.forEach(item => {
+        let totalReal = 0;
+        let totalTargetProp = 0;
+        let totalTargetFY = 0;
+
+        branches.forEach(b => {
+            totalReal += parsePnlNumber(b.latestRow[item.colReal]);
+            totalTargetProp += parsePnlNumber(b.latestRow[item.colTProp]);
+            totalTargetFY += parsePnlNumber(b.latestRow[item.colTFY]);
+        });
+
+        let pctAchv = totalTargetProp !== 0 ? (totalReal / totalTargetProp) * 100 : 0;
+        if (branches.length === 1) {
+            const sheetPct = parsePnlPercent(branches[0].latestRow[item.colAchv]);
+            if (sheetPct !== null) pctAchv = sheetPct;
+        }
+
+        const achvColor = pctAchv >= 100 ? "#16a34a" : (pctAchv >= 80 ? "#eab308" : "#ef4444");
+
+        cardsHtml += `
+            <div class="kpi-card" style="border-left-color: ${item.color};">
+                <div class="kpi-header" style="${headStyle}">${item.label.toUpperCase()}</div>
+                <div class="kpi-detail-grid" style="background: transparent; border: none; padding: 0;">
+                    <div class="detail-row">
+                        <span>Real</span>
+                        <span style="font-weight: 800; font-size: 15px; color: #0f172a;">${fmt(totalReal)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Target Prop</span>
+                        <span style="font-weight: 700; font-size: 14px; color: #334155;">${fmt(totalTargetProp)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Target FY</span>
+                        <span style="font-weight: 700; font-size: 14px; color: #334155;">${fmt(totalTargetFY)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>%Achv</span>
+                        <span style="font-weight: 800; font-size: 15px; color: ${achvColor};">${fmt(pctAchv)}%</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById("pnl-scorecards").innerHTML = cardsHtml;
+
+    // 2. RENDER TABEL RINCIAN PER CABANG (LAST POSITION)
+    let theadRow1 = `<tr><th rowspan="2" class="sticky-col">Nama Cabang</th>`;
+    let theadRow2 = `<tr>`;
+    PNL_ITEMS.forEach(item => {
+        theadRow1 += `<th colspan="4" style="background-color: ${item.color}; color: #fff;">${item.label}</th>`;
+        theadRow2 += `<th>Real</th><th>Target Prop</th><th>Target FY</th><th>%Achv</th>`;
+    });
+    theadRow1 += `</tr>`;
+    theadRow2 += `</tr>`;
+    document.getElementById("pnl-table-head").innerHTML = theadRow1 + theadRow2;
+
+    let tbodyHtml = "";
+    const sortedBranches = branches.sort((a, b) => a.cabang.localeCompare(b.cabang));
+
+    if (sortedBranches.length === 0) {
+        tbodyHtml = `<tr><td colspan="37" style="text-align:center; padding:20px; color:var(--text-muted);">Pilih minimal satu bulan untuk menampilkan data.</td></tr>`;
+    } else {
+        sortedBranches.forEach(b => {
+            tbodyHtml += `<tr><td class="sticky-col" style="font-weight:700;">${b.cabang}</td>`;
+            PNL_ITEMS.forEach(item => {
+                const rLast = parsePnlNumber(b.latestRow[item.colReal]);
+                const tProp = parsePnlNumber(b.latestRow[item.colTProp]);
+                const tFY = parsePnlNumber(b.latestRow[item.colTFY]);
+                const sPct = parsePnlPercent(b.latestRow[item.colAchv]);
+                const achv = sPct !== null ? sPct : (tProp !== 0 ? (rLast / tProp) * 100 : 0);
+
+                const badgeBg = achv >= 100 ? "background-color:#dcfce7; color:#166534;" : (achv >= 80 ? "background-color:#fef9c3; color:#854d0e;" : "background-color:#fee2e2; color:#991b1b;");
+                tbodyHtml += `
+                    <td>${fmt(rLast)}</td>
+                    <td>${fmt(tProp)}</td>
+                    <td>${fmt(tFY)}</td>
+                    <td style="font-weight:800; ${badgeBg}">${fmt(achv)}%</td>
+                `;
+            });
+            tbodyHtml += `</tr>`;
+        });
+    }
+    document.getElementById("pnl-table-body").innerHTML = tbodyHtml;
 }
     </script>
 </body>
