@@ -58,6 +58,20 @@
         .login-btn { background-color: var(--primary-blue); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: 700; cursor: pointer; transition: background 0.2s; width: 100%; }
         .login-btn:hover { background-color: #0284c7; }
         .login-error { color: var(--danger-red); font-size: 12px; text-align: center; display: none; }
+		.login-tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 10px; gap: 4px; }
+        .login-tab { flex: 1; padding: 8px 4px; background: none; border: none; font-size: 12px; font-weight: 700; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .login-tab.active { color: var(--primary-blue); border-bottom-color: var(--primary-blue); }
+        .login-note { font-size: 11px; color: var(--text-muted); background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); line-height: 1.4; }
+        .login-success { color: var(--success-green); font-size: 12px; text-align: center; font-weight: 600; display: none; }
+        .nav-badge { background-color: var(--danger-red); color: white; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: auto; }
+        .user-profile-box { padding: 12px 20px; border-top: 1px solid #1e293b; background-color: #0b1120; color: #e2e8f0; font-size: 12px; }
+        .user-profile-box .u-name { font-weight: 700; color: #ffffff; font-size: 13px; }
+        .user-profile-box .u-meta { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+        .act-btn { border: none; padding: 5px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; margin-right: 4px; transition: opacity 0.2s; }
+        .act-btn:hover { opacity: 0.85; }
+        .act-approve { background-color: #10b981; color: white; }
+        .act-reject { background-color: #ef4444; color: white; }
+        .act-reset { background-color: #0ea5e9; color: white; }
 
         /* --- SIDEBAR & LAYOUT --- */
         .sidebar { width: 260px; background-color: #0f172a; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #1e293b; transition: transform 0.3s ease; z-index: 100; flex-shrink: 0; }
@@ -227,20 +241,85 @@
 </head>
 <body>
 
-    <!-- KOTAK MODAL LOGIN -->
+    <!-- KOTAK MODAL LOGIN, DAFTAR & RESET PASSWORD -->
     <div id="login-overlay">
-        <div class="login-card">
-            <h2>LOGIN DASHBOARD</h2>
-            <div class="login-group">
-                <label>Username</label>
-                <input type="text" id="login-user" placeholder="Masukkan username...">
+        <div class="login-card" style="max-width: 380px;">
+            <h2 style="margin-bottom: 4px;">DASHBOARD BISNIS</h2>
+            <div class="login-tabs">
+                <button type="button" class="login-tab active" id="tab-btn-login" onclick="switchAuthTab('login')">Masuk</button>
+                <button type="button" class="login-tab" id="tab-btn-register" onclick="switchAuthTab('register')">Daftar Akun</button>
+                <button type="button" class="login-tab" id="tab-btn-reset" onclick="switchAuthTab('reset')">Reset Password</button>
             </div>
-            <div class="login-group">
-                <label>Password</label>
-                <input type="password" id="login-pass" placeholder="Masukkan password..." onkeypress="checkEnter(event)">
+
+            <!-- FORM 1: LOGIN -->
+            <div id="auth-form-login" style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="login-group">
+                    <label>Nomor ID Pegawai (Username)</label>
+                    <input type="text" id="login-user" inputmode="numeric" pattern="[0-9]*"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                           placeholder="Masukkan Nomor ID Pegawai (angka)...">
+                </div>
+                <div class="login-group">
+                    <label>Password</label>
+                    <input type="password" id="login-pass" placeholder="Masukkan password..." onkeypress="checkEnter(event)">
+                </div>
+                <div class="login-note">
+                    📍 Sistem mencatat waktu & lokasi login untuk keamanan akses data. Izinkan akses lokasi pada browser jika diminta.
+                </div>
+                <div id="login-error" class="login-error"></div>
+                <button type="button" class="login-btn" id="btn-submit-login" onclick="processLogin()">MASUK</button>
             </div>
-            <div id="login-error" class="login-error">Username atau Password salah!</div>
-            <button class="login-btn" onclick="processLogin()">MASUK</button>
+
+            <!-- FORM 2: DAFTAR AKUN BARU -->
+            <div id="auth-form-register" style="display: none; flex-direction: column; gap: 11px;">
+                <div class="login-group">
+                    <label>Nomor ID Pegawai (Hanya Angka)</label>
+                    <input type="text" id="reg-user" inputmode="numeric" pattern="[0-9]*"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                           placeholder="Contoh: 12345">
+                </div>
+                <div class="login-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="reg-nama" placeholder="Masukkan nama lengkap...">
+                </div>
+                <div class="login-group">
+                    <label>Cabang / Unit Kerja</label>
+                    <input type="text" id="reg-cabang" placeholder="Contoh: 00 - JATINEGARA">
+                </div>
+                <div class="login-group">
+                    <label>Password (Min. 6 Karakter)</label>
+                    <input type="password" id="reg-pass" placeholder="Buat password...">
+                </div>
+                <div class="login-group">
+                    <label>Konfirmasi Password</label>
+                    <input type="password" id="reg-pass-confirm" placeholder="Ulangi password...">
+                </div>
+                <div id="reg-msg" class="login-error"></div>
+                <button type="button" class="login-btn" id="btn-submit-reg" onclick="processRegister()">DAFTAR AKUN</button>
+            </div>
+
+            <!-- FORM 3: PENGAJUAN RESET PASSWORD -->
+            <div id="auth-form-reset" style="display: none; flex-direction: column; gap: 11px;">
+                <div class="login-note">
+                    Masukkan <b>Nomor ID Pegawai</b> dan password baru Anda. Password baru akan aktif setelah disetujui oleh Super User.
+                </div>
+                <div class="login-group">
+                    <label>Nomor ID Pegawai (Hanya Angka)</label>
+                    <input type="text" id="reset-user" inputmode="numeric" pattern="[0-9]*"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                           placeholder="Masukkan Nomor ID Pegawai...">
+                </div>
+                <div class="login-group">
+                    <label>Password Baru (Min. 6 Karakter)</label>
+                    <input type="password" id="reset-pass" placeholder="Masukkan password baru...">
+                </div>
+                <div class="login-group">
+                    <label>Konfirmasi Password Baru</label>
+                    <input type="password" id="reset-pass-confirm" placeholder="Ulangi password baru...">
+                </div>
+                <div id="reset-msg" class="login-error"></div>
+                <button type="button" class="login-btn" id="btn-submit-reset" onclick="processResetPassword()">AJUKAN RESET PASSWORD</button>
+            </div>
         </div>
     </div>
 
@@ -355,6 +434,22 @@
                     <span class="icon">📈</span> Performance Booking Sales
                 </li>
             </ul>
+
+            <!-- MENU KHUSUS SUPER USER (OTOMATIS MUNCUL UNTUK ROLE SUPERUSER) -->
+            <div id="superuser-menu-section" style="display: none;">
+                <div class="menu-category">Administrasi</div>
+                <ul class="menu-list">
+                    <li class="menu-item" onclick="switchMenu('USER_MANAGEMENT', this)">
+                        <span class="icon">🛡️</span> Manajemen User
+                        <span class="nav-badge" id="pending-user-badge" style="display: none;">0</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="user-profile-box" id="sidebar-user-info" style="display: none;">
+            <div class="u-name" id="display-user-nama">-</div>
+            <div class="u-meta" id="display-user-meta">-</div>
         </div>
         
         <div class="sidebar-footer">
@@ -380,7 +475,10 @@
         // API URL sudah diperbarui dengan link yang baru
         const API_URL = "https://script.google.com/macros/s/AKfycbz0gKn5sGmEpMlqJ5rZiAXHtNNMEsgzA8oWsHcudlHPF7DEM-clSzZjPck4uS2VnIL3/exec";
 
-        let RAW = null; 
+        let RAW = null;
+		let SESSION_TOKEN = null;
+        let USER_ROLE = null;
+        let USER_INFO = null;
         let CURRENT_MENU = "SCORE_PMS"; 
         let activeChart = null;
         let gaugeChart = null;
@@ -502,6 +600,11 @@
                 title: "Performance Booking Sales",
                 type: "booking"
             }
+			
+			,"USER_MANAGEMENT": {
+                title: "Manajemen User & Approval",
+                type: "user_management"
+            }
         };
 
         function showAlert() {
@@ -568,27 +671,131 @@
             }, 500);
         }
 
+        function switchAuthTab(tab) {
+            ['login', 'register', 'reset'].forEach(t => {
+                document.getElementById(`auth-form-${t}`).style.display = (t === tab) ? 'flex' : 'none';
+                document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tab);
+            });
+            document.getElementById('login-error').style.display = 'none';
+            document.getElementById('reg-msg').style.display = 'none';
+            document.getElementById('reset-msg').style.display = 'none';
+        }
+
+        function showAuthMessage(elId, msg, isSuccess) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            el.innerText = msg;
+            el.className = isSuccess ? 'login-success' : 'login-error';
+            el.style.display = 'block';
+        }
+
+        function getDeviceInfo() {
+            const ua = navigator.userAgent;
+            let os = "Perangkat Lain";
+            if (/Windows/i.test(ua)) os = "Windows";
+            else if (/Android/i.test(ua)) os = "Android";
+            else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+            else if (/Mac OS/i.test(ua)) os = "MacOS";
+
+            let browser = "Browser";
+            if (/Edg/i.test(ua)) browser = "Edge";
+            else if (/Chrome/i.test(ua)) browser = "Chrome";
+            else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = "Safari";
+            else if (/Firefox/i.test(ua)) browser = "Firefox";
+
+            return `${os} / ${browser}`;
+        }
+
+        async function collectClientMeta() {
+            const meta = {
+                gps: "Tidak diizinkan / Tidak tersedia",
+                lat: null,
+                lng: null,
+                ipCity: "-",
+                device: getDeviceInfo()
+            };
+
+            // 1. Ambil Koordinat GPS Browser (Timeout 5 detik agar login tidak macet)
+            const gpsPromise = new Promise(resolve => {
+                if (!navigator.geolocation) return resolve();
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        meta.lat = pos.coords.latitude.toFixed(6);
+                        meta.lng = pos.coords.longitude.toFixed(6);
+                        meta.gps = `${meta.lat}, ${meta.lng}`;
+                        resolve();
+                    },
+                    err => {
+                        meta.gps = err.code === 1 ? "Izin lokasi ditolak user" : "GPS tidak tersedia";
+                        resolve();
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+                );
+            });
+
+            // 2. Ambil IP & Perkiraan Kota (Timeout 2.5 detik)
+            const ipPromise = (async () => {
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 2500);
+                    const res = await fetch("https://ipapi.co/json/", { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (res.ok) {
+                        const d = await res.json();
+                        meta.ipCity = `${d.ip || '-'} - ${d.city || '-'}, ${d.country_code || '-'}`;
+                    }
+                } catch (e) { /* Abaikan jika diblokir adblock/offline */ }
+            })();
+
+            await Promise.all([gpsPromise, ipPromise]);
+            return meta;
+        }
+
+        async function callAuthAPI(payload) {
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            });
+            return await res.json();
+        }
+
+        function handleUnauthorized() {
+            alert("Sesi Anda telah habis atau tidak valid. Silakan login kembali.");
+            forceResetToLogin();
+        }
+
+        function forceResetToLogin() {
+            SESSION_TOKEN = null;
+            USER_ROLE = null;
+            USER_INFO = null;
+            RAW = null;
+            clearTimeout(inactivityTimer);
+            if (flashInterval) clearInterval(flashInterval);
+
+            document.getElementById("login-overlay").style.display = "flex";
+            document.getElementById("login-user").value = "";
+            document.getElementById("login-pass").value = "";
+            document.getElementById("superuser-menu-section").style.display = "none";
+            document.getElementById("sidebar-user-info").style.display = "none";
+            switchAuthTab('login');
+
+            document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
+            document.querySelector('.menu-item').classList.add('active');
+            CURRENT_MENU = "SCORE_PMS";
+            document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
+            document.getElementById("content-body-area").innerHTML = "";
+            document.getElementById("filter-container-area").innerHTML = "";
+
+            if (window.innerWidth <= 768) {
+                document.getElementById("mobile-header").style.display = "none";
+                document.getElementById("sidebar").classList.remove("mobile-open");
+            }
+        }
+
         function logout() {
-            if(confirm("Apakah Anda yakin ingin logout?")) {
-                document.getElementById("login-overlay").style.display = "flex";
-                document.getElementById("login-user").value = "";
-                document.getElementById("login-pass").value = "";
-                document.getElementById("login-error").style.display = "none";
-                RAW = null;
-                clearTimeout(inactivityTimer);
-                if (flashInterval) clearInterval(flashInterval);
-                
-                document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
-                document.querySelector('.menu-item').classList.add('active');
-                CURRENT_MENU = "SCORE_PMS";
-document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
-                document.getElementById("content-body-area").innerHTML = "";
-                document.getElementById("filter-container-area").innerHTML = "";
-                
-                if(window.innerWidth <= 768) {
-                    document.getElementById("mobile-header").style.display = "none";
-                    document.getElementById("sidebar").classList.remove("mobile-open");
-                }
+            if (confirm("Apakah Anda yakin ingin logout?")) {
+                forceResetToLogin();
             }
         }
 
@@ -598,35 +805,177 @@ document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
 
         function showLoading(show) {
             let overlay = document.getElementById("loading-overlay");
-            if(overlay) overlay.style.display = show ? "flex" : "none";
+            if (overlay) overlay.style.display = show ? "flex" : "none";
         }
 
-        function processLogin() {
+        async function processLogin() {
             let u = document.getElementById("login-user").value.trim();
-            let p = document.getElementById("login-pass").value.trim();
-            let err = document.getElementById("login-error");
+            let p = document.getElementById("login-pass").value;
+            let btn = document.getElementById("btn-submit-login");
 
-            if(u === "JNG" && p === "JNG037") {
-                document.getElementById("login-overlay").style.display = "none";
-                err.style.display = "none";
-                if(window.innerWidth <= 768) {
-                    document.getElementById("mobile-header").style.display = "flex";
-                    document.getElementById("close-sidebar-btn").style.display = "block";
+            if (!u || !/^\d+$/.test(u)) {
+                showAuthMessage("login-error", "Username wajib diisi dengan Nomor ID Pegawai (hanya angka).", false);
+                return;
+            }
+            if (!p) {
+                showAuthMessage("login-error", "Password wajib diisi.", false);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "MEMVERIFIKASI LOKASI & AKUN...";
+            document.getElementById("login-error").style.display = "none";
+
+            try {
+                const meta = await collectClientMeta();
+                const res = await callAuthAPI({
+                    action: "login",
+                    username: u,
+                    password: p,
+                    meta: meta
+                });
+
+                if (res.status === "sukses") {
+                    SESSION_TOKEN = res.token;
+                    USER_ROLE = res.role;
+                    USER_INFO = { username: u, nama: res.nama, cabang: res.cabang, role: res.role };
+
+                    document.getElementById("login-overlay").style.display = "none";
+
+                    // Tampilkan profil user di sidebar
+                    document.getElementById("sidebar-user-info").style.display = "block";
+                    document.getElementById("display-user-nama").innerText = `${res.nama} (${u})`;
+                    document.getElementById("display-user-meta").innerText = `${res.cabang} • ${res.role}`;
+
+                    // Tampilkan menu Super User jika role SUPERUSER
+                    const suMenu = document.getElementById("superuser-menu-section");
+                    const badge = document.getElementById("pending-user-badge");
+                    if (res.role === "SUPERUSER") {
+                        suMenu.style.display = "block";
+                        if (res.pendingCount > 0) {
+                            badge.innerText = res.pendingCount;
+                            badge.style.display = "inline-block";
+                        } else {
+                            badge.style.display = "none";
+                        }
+                    } else {
+                        suMenu.style.display = "none";
+                    }
+
+                    if (window.innerWidth <= 768) {
+                        document.getElementById("mobile-header").style.display = "flex";
+                        document.getElementById("close-sidebar-btn").style.display = "block";
+                    }
+                    resetInactivityTimer();
+                    await fetchAPI(false);
+                } else {
+                    showAuthMessage("login-error", res.message || "Login gagal!", false);
                 }
-                resetInactivityTimer();
-                if(!RAW) fetchAPI(false);
-            } else {
-                err.style.display = "block";
+            } catch (e) {
+                console.error(e);
+                showAuthMessage("login-error", "Gagal terhubung ke server autentikasi.", false);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "MASUK";
             }
         }
 
-        function checkEnter(e) { if(e.key === "Enter") processLogin(); }
+        async function processRegister() {
+            const u = document.getElementById("reg-user").value.trim();
+            const nama = document.getElementById("reg-nama").value.trim();
+            const cabang = document.getElementById("reg-cabang").value.trim();
+            const p1 = document.getElementById("reg-pass").value;
+            const p2 = document.getElementById("reg-pass-confirm").value;
+            const btn = document.getElementById("btn-submit-reg");
+
+            if (!u || !/^\d+$/.test(u)) {
+                return showAuthMessage("reg-msg", "Nomor ID Pegawai wajib diisi (hanya angka).", false);
+            }
+            if (!nama || !cabang) {
+                return showAuthMessage("reg-msg", "Nama Lengkap dan Cabang wajib diisi.", false);
+            }
+            if (p1.length < 6) {
+                return showAuthMessage("reg-msg", "Password minimal 6 karakter.", false);
+            }
+            if (p1 !== p2) {
+                return showAuthMessage("reg-msg", "Konfirmasi password tidak cocok.", false);
+            }
+
+            btn.disabled = true;
+            btn.innerText = "MENDAFTAR...";
+            try {
+                const res = await callAuthAPI({
+                    action: "register",
+                    username: u,
+                    nama: nama,
+                    cabang: cabang,
+                    password: p1
+                });
+                if (res.status === "sukses") {
+                    showAuthMessage("reg-msg", res.message, true);
+                    document.getElementById("reg-user").value = "";
+                    document.getElementById("reg-nama").value = "";
+                    document.getElementById("reg-cabang").value = "";
+                    document.getElementById("reg-pass").value = "";
+                    document.getElementById("reg-pass-confirm").value = "";
+                } else {
+                    showAuthMessage("reg-msg", res.message || "Pendaftaran gagal.", false);
+                }
+            } catch (e) {
+                showAuthMessage("reg-msg", "Gagal menghubungi server.", false);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "DAFTAR AKUN";
+            }
+        }
+
+        async function processResetPassword() {
+            const u = document.getElementById("reset-user").value.trim();
+            const p1 = document.getElementById("reset-pass").value;
+            const p2 = document.getElementById("reset-pass-confirm").value;
+            const btn = document.getElementById("btn-submit-reset");
+
+            if (!u || !/^\d+$/.test(u)) {
+                return showAuthMessage("reset-msg", "Nomor ID Pegawai wajib diisi (hanya angka).", false);
+            }
+            if (p1.length < 6) {
+                return showAuthMessage("reset-msg", "Password baru minimal 6 karakter.", false);
+            }
+            if (p1 !== p2) {
+                return showAuthMessage("reset-msg", "Konfirmasi password baru tidak cocok.", false);
+            }
+
+            btn.disabled = true;
+            btn.innerText = "MENGIRIM PENGAJUAN...";
+            try {
+                const res = await callAuthAPI({
+                    action: "requestResetPassword",
+                    username: u,
+                    newPassword: p1
+                });
+                if (res.status === "sukses") {
+                    showAuthMessage("reset-msg", res.message, true);
+                    document.getElementById("reset-user").value = "";
+                    document.getElementById("reset-pass").value = "";
+                    document.getElementById("reset-pass-confirm").value = "";
+                } else {
+                    showAuthMessage("reset-msg", res.message || "Gagal mengajukan reset password.", false);
+                }
+            } catch (e) {
+                showAuthMessage("reset-msg", "Gagal menghubungi server.", false);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "AJUKAN RESET PASSWORD";
+            }
+        }
+
+        function checkEnter(e) { if (e.key === "Enter") processLogin(); }
 
         function resetInactivityTimer() {
             clearTimeout(inactivityTimer);
             inactivityTimer = setTimeout(() => {
                 alert("Sesi Anda telah habis karena tidak aktif selama 15 menit. Silakan login ulang.");
-                location.reload();
+                forceResetToLogin();
             }, 15 * 60 * 1000);
         }
 
@@ -635,42 +984,42 @@ document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
         });
 
         function switchMenu(menuName, el) {
-            if(CURRENT_MENU === menuName) return;
+            if (CURRENT_MENU === menuName) return;
             CURRENT_MENU = menuName;
-            
+
             document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
-            if(el) el.classList.add('active');
-            
+            if (el) el.classList.add('active');
+
             document.getElementById('page-title').innerText = CONFIG[menuName].title;
-            
-            if(window.innerWidth <= 768) toggleSidebar();
-            
+
+            if (window.innerWidth <= 768) toggleSidebar();
+
             renderData();
 
-            if(CONFIG[menuName].type === "standard") {
+            if (CONFIG[menuName].type === "standard") {
                 showAlert();
             }
         }
 
         function formatDate(dateStr) {
-            if(!dateStr) return null; let d = new Date(dateStr);
+            if (!dateStr) return null; let d = new Date(dateStr);
             return isNaN(d.getTime()) ? String(dateStr) : d.toISOString().split('T')[0];
         }
 
         function formatTargetHeader(val) {
-            if(!val) return ""; 
+            if (!val) return "";
             let d = new Date(val);
-            if(!isNaN(d.getTime())) {
+            if (!isNaN(d.getTime())) {
                 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
                 return months[d.getMonth()] + "-" + String(d.getFullYear()).slice(-2);
             }
             return String(val).trim();
         }
-        
+
         function formatHeaderDate(val) {
-            if(!val) return "";
+            if (!val) return "";
             let d = new Date(val);
-            if(!isNaN(d.getTime())) {
+            if (!isNaN(d.getTime())) {
                 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
                 let day = String(d.getDate()).padStart(2, '0');
                 return `${day} ${months[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
@@ -679,18 +1028,30 @@ document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
         }
 
         async function fetchAPI(isManualRefresh = false) {
+            if (!SESSION_TOKEN) return handleUnauthorized();
             showLoading(true);
             try {
-                const res = await fetch(API_URL);
-                RAW = await res.json();
-                if(RAW.status === "sukses") {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "getData", token: SESSION_TOKEN })
+                });
+                const data = await res.json();
+                if (data.status === "unauthorized") {
+                    handleUnauthorized();
+                    return;
+                }
+                RAW = data;
+                if (RAW.status === "sukses") {
                     renderData();
-                    if(isManualRefresh) alert("Data berhasil diperbarui!");
-                    if(CONFIG[CURRENT_MENU].type === "standard") {
+                    if (isManualRefresh) alert("Data berhasil diperbarui!");
+                    if (CONFIG[CURRENT_MENU].type === "standard") {
                         showAlert();
                     }
+                } else {
+                    alert(RAW.message || "Gagal memuat data.");
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error("Gagal mengambil data API", e);
                 alert("Gagal mengambil data dari server.");
             } finally {
@@ -1466,6 +1827,56 @@ contentArea.innerHTML = `
             
             // Trigger otomatis saat menu dibuka
             renderGainLossDashboard();
+        }
+        else if (cfg.type === "user_management") {
+            filterArea.innerHTML = `
+                <div class="filter-group">
+                    <label>CARI ID PEGAWAI / NAMA</label>
+                    <input type="text" id="um-search" oninput="filterUserManagementTable()"
+                           placeholder="Ketik ID Pegawai atau Nama..."
+                           style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px;">
+                </div>
+                <div class="filter-group">
+                    <label>FILTER STATUS</label>
+                    <select id="um-status-filter" onchange="filterUserManagementTable()">
+                        <option value="ALL">Semua User</option>
+                        <option value="NEED_ACTION">Perlu Tindakan (Pending / Reset PW)</option>
+                        <option value="PENDING">Menunggu Approval Akun</option>
+                        <option value="RESET_REQ">Pengajuan Reset Password</option>
+                        <option value="APPROVED">Approved (Aktif)</option>
+                        <option value="REJECTED">Rejected / Nonaktif</option>
+                    </select>
+                </div>
+                <button class="refresh-btn" onclick="loadUserManagementData()">🔄 Refresh Daftar User</button>
+            `;
+
+            contentArea.innerHTML = `
+                <div class="kpi-grid" id="um-kpi-cards"></div>
+                <div class="section-subtitle">Daftar Akun & Verifikasi ID Pegawai</div>
+                <div class="table-card">
+                    <div class="table-responsive">
+                        <table class="kpi-table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>ID Pegawai (Username)</th>
+                                    <th>Nama Lengkap</th>
+                                    <th>Cabang</th>
+                                    <th>Role</th>
+                                    <th>Status Akun</th>
+                                    <th>Reset Password</th>
+                                    <th>Aksi Super User</th>
+                                </tr>
+                            </thead>
+                            <tbody id="um-table-body">
+                                <tr><td colspan="8" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            loadUserManagementData();
+        
         }
 		
 	}
@@ -4107,6 +4518,175 @@ function renderProfitLossDashboard() {
     }
     document.getElementById("pnl-table-body").innerHTML = tbodyHtml;
 }
+let ALL_MANAGED_USERS = [];
+
+        async function loadUserManagementData() {
+            if (!SESSION_TOKEN || USER_ROLE !== "SUPERUSER") return;
+            showLoading(true);
+            try {
+                const res = await callAuthAPI({ action: "getUsers", token: SESSION_TOKEN });
+                if (res.status === "unauthorized") return handleUnauthorized();
+                if (res.status === "sukses") {
+                    ALL_MANAGED_USERS = res.users || [];
+
+                    const pendingReg = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "PENDING").length;
+                    const pendingReset = ALL_MANAGED_USERS.filter(u => u.hasPendingReset).length;
+                    const approvedCount = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "APPROVED").length;
+                    const totalNeedAction = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "PENDING" || u.hasPendingReset).length;
+
+                    // Update badge notifikasi di sidebar
+                    const badge = document.getElementById("pending-user-badge");
+                    if (badge) {
+                        badge.innerText = totalNeedAction;
+                        badge.style.display = totalNeedAction > 0 ? "inline-block" : "none";
+                    }
+
+                    document.getElementById("um-kpi-cards").innerHTML = `
+                        <div class="kpi-card" style="border-left-color: var(--primary-blue);">
+                            <div class="kpi-header">TOTAL USER TERDAFTAR</div>
+                            <h2 class="kpi-main-val">${ALL_MANAGED_USERS.length}</h2>
+                        </div>
+                        <div class="kpi-card" style="border-left-color: var(--warning-yellow);">
+                            <div class="kpi-header">APPROVAL AKUN BARU</div>
+                            <h2 class="kpi-main-val">${pendingReg}</h2>
+                        </div>
+                        <div class="kpi-card" style="border-left-color: #6366f1;">
+                            <div class="kpi-header">PENGAJUAN RESET PASSWORD</div>
+                            <h2 class="kpi-main-val">${pendingReset}</h2>
+                        </div>
+                        <div class="kpi-card" style="border-left-color: var(--success-green);">
+                            <div class="kpi-header">AKUN AKTIF (APPROVED)</div>
+                            <h2 class="kpi-main-val">${approvedCount}</h2>
+                        </div>
+                    `;
+                    filterUserManagementTable();
+                } else {
+                    alert(res.message || "Gagal memuat data user.");
+                }
+            } catch (e) {
+                alert("Gagal terhubung ke server.");
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function filterUserManagementTable() {
+            const keyword = (document.getElementById("um-search")?.value || "").toLowerCase().trim();
+            const statusFilter = document.getElementById("um-status-filter")?.value || "ALL";
+
+            const filtered = ALL_MANAGED_USERS.filter(u => {
+                const st = String(u.status || "").toUpperCase();
+                const matchText = !keyword ||
+                    String(u.username).toLowerCase().includes(keyword) ||
+                    String(u.nama).toLowerCase().includes(keyword) ||
+                    String(u.cabang).toLowerCase().includes(keyword);
+
+                if (!matchText) return false;
+                if (statusFilter === "NEED_ACTION") return st === "PENDING" || u.hasPendingReset;
+                if (statusFilter === "PENDING") return st === "PENDING";
+                if (statusFilter === "RESET_REQ") return u.hasPendingReset;
+                if (statusFilter === "APPROVED") return st === "APPROVED";
+                if (statusFilter === "REJECTED") return st === "REJECTED";
+                return true;
+            });
+
+            const tbody = document.getElementById("um-table-body");
+            if (!tbody) return;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((u, idx) => {
+                const st = String(u.status || "").toUpperCase();
+                const safeId = String(u.username).replace(/[^0-9]/g, "");
+                let statusBadge = `<span class="badge-cell ns">${st}</span>`;
+                if (st === "APPROVED") statusBadge = `<span class="badge-cell green">APPROVED</span>`;
+                else if (st === "REJECTED") statusBadge = `<span class="badge-cell red">REJECTED</span>`;
+                else if (st === "PENDING") statusBadge = `<span class="badge-cell" style="background:#fef3c7; color:#b45309;">PENDING</span>`;
+
+                const resetBadge = u.hasPendingReset
+                    ? `<span class="badge-cell" style="background:#e0e7ff; color:#3730a3;">Minta Reset PW</span>`
+                    : `<span style="color:var(--text-muted); font-size:12px;">-</span>`;
+
+                let actionBtns = "";
+                if (USER_INFO && safeId === USER_INFO.username) {
+                    actionBtns = `<span style="font-size:11px; color:var(--text-muted); font-style:italic;">Akun Anda</span>`;
+                } else {
+                    if (st === "PENDING") {
+                        actionBtns += `<button class="act-btn act-approve" onclick="handleUpdateUserStatus('${safeId}', 'APPROVED')">✓ Setujui</button>`;
+                        actionBtns += `<button class="act-btn act-reject" onclick="handleUpdateUserStatus('${safeId}', 'REJECTED')">✕ Tolak</button>`;
+                    } else if (st === "APPROVED") {
+                        actionBtns += `<button class="act-btn act-reject" onclick="handleUpdateUserStatus('${safeId}', 'REJECTED')">Nonaktifkan</button>`;
+                    } else {
+                        actionBtns += `<button class="act-btn act-approve" onclick="handleUpdateUserStatus('${safeId}', 'APPROVED')">Aktifkan</button>`;
+                    }
+
+                    if (u.hasPendingReset) {
+                        actionBtns += `<button class="act-btn act-reset" onclick="handleResetApproval('${safeId}', 'APPROVE')">🔑 ACC Reset PW</button>`;
+                        actionBtns += `<button class="act-btn act-reject" onclick="handleResetApproval('${safeId}', 'REJECT')">Tolak Reset</button>`;
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td><b>${idx + 1}</b></td>
+                        <td><b>${safeId}</b></td>
+                        <td>${u.nama}</td>
+                        <td>${u.cabang}</td>
+                        <td><b>${u.role}</b></td>
+                        <td>${statusBadge}</td>
+                        <td>${resetBadge}</td>
+                        <td>${actionBtns}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        async function handleUpdateUserStatus(targetUser, newStatus) {
+            const label = newStatus === "APPROVED" ? "menyetujui / mengaktifkan" : "menolak / menonaktifkan";
+            if (!confirm(`Yakin ingin ${label} ID Pegawai ${targetUser}?`)) return;
+
+            showLoading(true);
+            try {
+                const res = await callAuthAPI({
+                    action: "updateUserStatus",
+                    token: SESSION_TOKEN,
+                    targetUser: targetUser,
+                    newStatus: newStatus
+                });
+                if (res.status === "unauthorized") return handleUnauthorized();
+                alert(res.message);
+                if (res.status === "sukses") await loadUserManagementData();
+            } catch (e) {
+                alert("Gagal memproses perubahan status.");
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function handleResetApproval(targetUser, decision) {
+            const label = decision === "APPROVE" ? "menyetujui" : "menolak";
+            if (!confirm(`Yakin ingin ${label} pengajuan reset password untuk ID Pegawai ${targetUser}?`)) return;
+
+            showLoading(true);
+            try {
+                const res = await callAuthAPI({
+                    action: "approvePasswordReset",
+                    token: SESSION_TOKEN,
+                    targetUser: targetUser,
+                    decision: decision
+                });
+                if (res.status === "unauthorized") return handleUnauthorized();
+                alert(res.message);
+                if (res.status === "sukses") await loadUserManagementData();
+            } catch (e) {
+                alert("Gagal memproses reset password.");
+            } finally {
+                showLoading(false);
+            }
+        }
     </script>
 </body>
 </html>
