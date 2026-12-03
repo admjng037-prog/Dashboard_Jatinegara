@@ -53,8 +53,10 @@
         .login-card h2 { margin: 0 0 10px 0; font-size: 20px; color: var(--bg-sidebar); text-align: center; }
         .login-group { display: flex; flex-direction: column; gap: 5px; }
         .login-group label { font-size: 11px; font-weight: 700; color: var(--primary-blue); text-transform: uppercase; }
-        .login-group input { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; outline: none; width: 100%; }
-        .login-group input:focus { border-color: var(--primary-blue); }
+        .login-group input,
+        .login-group select { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; outline: none; width: 100%; background-color: #ffffff; color: var(--text-main); }
+        .login-group input:focus,
+        .login-group select:focus { border-color: var(--primary-blue); }
         .login-btn { background-color: var(--primary-blue); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: 700; cursor: pointer; transition: background 0.2s; width: 100%; }
         .login-btn:hover { background-color: #0284c7; }
         .login-error { color: var(--danger-red); font-size: 12px; text-align: center; display: none; }
@@ -284,7 +286,26 @@
                 </div>
                 <div class="login-group">
                     <label>Cabang / Unit Kerja</label>
-                    <input type="text" id="reg-cabang" placeholder="Contoh: 00 - JATINEGARA">
+                    <select id="reg-cabang" style="cursor: pointer;">
+                        <option value="">-- Pilih Cabang / Unit Kerja --</option>
+                        <option value="00 - JATINEGARA">00 - JATINEGARA</option>
+                        <option value="04 - BKN D/H KOPERTIS">04 - BKN D/H KOPERTIS</option>
+                        <option value="05 - PASAR REBO D/H RSUD PASAR REBO">05 - PASAR REBO D/H RSUD PASAR REBO</option>
+                        <option value="06 - JASA MARGA RAYA D/H JASAMARGA">06 - JASA MARGA RAYA D/H JASAMARGA</option>
+                        <option value="07 - KANTOR LINGKUNGAN HIDUP">07 - KANTOR LINGKUNGAN HIDUP</option>
+                        <option value="08 - PASAR INDUK KRAMAT JATI D/H KRAMAT JATI D/H TARAKA">08 - PASAR INDUK KRAMAT JATI D/H KRAMAT JATI D/H TARAKA</option>
+                        <option value="09 - MATRAMAN">09 - MATRAMAN</option>
+                        <option value="12 - CIPAYUNG D/H BP2TKI D/H. DEWI SARTIKA">12 - CIPAYUNG D/H BP2TKI D/H. DEWI SARTIKA</option>
+                        <option value="13 - TRAVOY HUB D/H TAMINI SQUARE">13 - TRAVOY HUB D/H TAMINI SQUARE</option>
+                        <option value="14 - CIPINANG JAYA / CIPINANG ELOK">14 - CIPINANG JAYA / CIPINANG ELOK</option>
+                        <option value="15 - DEWI SARTIKA">15 - DEWI SARTIKA</option>
+                        <option value="16 - CONDET RAYA">16 - CONDET RAYA</option>
+                        <option value="17 - LUBANG BUAYA D/H TAMAN MINI INDONESIA INDAH">17 - LUBANG BUAYA D/H TAMAN MINI INDONESIA INDAH</option>
+                        <option value="62 - JATINEGARA TIMUR D/H OTISTA">62 - JATINEGARA TIMUR D/H OTISTA</option>
+                        <option value="63 - RS POLRI">63 - RS POLRI</option>
+                        <option value="64 - WIJAYA KARYA">64 - WIJAYA KARYA</option>
+                        <option value="65 - INDOMOBIL TOWER">65 - INDOMOBIL TOWER</option>
+                    </select>
                 </div>
                 <div class="login-group">
                     <label>Password (Min. 6 Karakter)</label>
