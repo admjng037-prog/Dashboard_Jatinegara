@@ -4425,10 +4425,21 @@ function renderProfitLossDashboard() {
     const fCabang = selCabang ? selCabang.value : "ALL";
     const selectedMonths = Array.from(document.querySelectorAll(".pnl-month-cb:checked")).map(cb => cb.value);
 
-    const monthOrder = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Mei: 5, Jun: 6, Jul: 7, Aug: 8, Agu: 8, Sep: 9, Oct: 10, Okt: 10, Nov: 11, Dec: 12, Des: 12 };
+    const monthOrder = {
+        jan: 1, feb: 2, mar: 3, apr: 4,
+        may: 5, mei: 5, jun: 6, jul: 7,
+        aug: 8, agu: 8, sep: 9, oct: 10,
+        okt: 10, nov: 11, dec: 12, des: 12
+    };
+
+    const getMonthNumber = (mStr) => {
+        const prefix = String(mStr || "").split("-")[0].trim().toLowerCase();
+        return monthOrder[prefix] || 1;
+    };
+
     const getMonthRank = (mStr) => {
-        let [m, y] = mStr.split("-");
-        return ((parseInt(y, 10) || 0) * 100) + (monthOrder[m] || 0);
+        const [m, y] = String(mStr || "").split("-");
+        return ((parseInt(y, 10) || 0) * 100) + getMonthNumber(m);
     };
 
     // Ambil posisi terakhir (Last Position) per cabang dari bulan yang diceklis
@@ -4443,8 +4454,14 @@ function renderProfitLossDashboard() {
         if (fCabang !== "ALL" && cabang !== fCabang) continue;
 
         const mRank = getMonthRank(bulan);
+        const mNum = getMonthNumber(bulan);
         if (!branchMap[cabang] || mRank >= branchMap[cabang].latestRank) {
-            branchMap[cabang] = { cabang, latestRank: mRank, latestRow: row };
+            branchMap[cabang] = {
+                cabang,
+                latestRank: mRank,
+                latestMonthNum: mNum,
+                latestRow: row
+            };
         }
     }
 
@@ -4452,7 +4469,7 @@ function renderProfitLossDashboard() {
     const headStyle = "font-size: 14px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;";
     const fmt = (v) => v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    // 1. RENDER 9 KARTU SCORECARD (LAST POSITION)
+    // 1. RENDER 9 KARTU SCORECARD (TARGET PROP & %ACHV DIHITUNG OTOMATIS DARI TARGET FY)
     let cardsHtml = "";
     PNL_ITEMS.forEach(item => {
         let totalReal = 0;
@@ -4460,17 +4477,16 @@ function renderProfitLossDashboard() {
         let totalTargetFY = 0;
 
         branches.forEach(b => {
-            totalReal += parsePnlNumber(b.latestRow[item.colReal]);
-            totalTargetProp += parsePnlNumber(b.latestRow[item.colTProp]);
-            totalTargetFY += parsePnlNumber(b.latestRow[item.colTFY]);
+            const rVal = parsePnlNumber(b.latestRow[item.colReal]);
+            const tfyVal = parsePnlNumber(b.latestRow[item.colTFY]);
+            const tpropVal = tfyVal * (b.latestMonthNum / 12);
+
+            totalReal += rVal;
+            totalTargetFY += tfyVal;
+            totalTargetProp += tpropVal;
         });
 
-        let pctAchv = totalTargetProp !== 0 ? (totalReal / totalTargetProp) * 100 : 0;
-        if (branches.length === 1) {
-            const sheetPct = parsePnlPercent(branches[0].latestRow[item.colAchv]);
-            if (sheetPct !== null) pctAchv = sheetPct;
-        }
-
+        const pctAchv = totalTargetProp !== 0 ? (totalReal / totalTargetProp) * 100 : 0;
         const achvColor = pctAchv >= 100 ? "#16a34a" : (pctAchv >= 80 ? "#eab308" : "#ef4444");
 
         cardsHtml += `
@@ -4521,12 +4537,14 @@ function renderProfitLossDashboard() {
             tbodyHtml += `<tr><td class="sticky-col" style="font-weight:700;">${b.cabang}</td>`;
             PNL_ITEMS.forEach(item => {
                 const rLast = parsePnlNumber(b.latestRow[item.colReal]);
-                const tProp = parsePnlNumber(b.latestRow[item.colTProp]);
                 const tFY = parsePnlNumber(b.latestRow[item.colTFY]);
-                const sPct = parsePnlPercent(b.latestRow[item.colAchv]);
-                const achv = sPct !== null ? sPct : (tProp !== 0 ? (rLast / tProp) * 100 : 0);
+                const tProp = tFY * (b.latestMonthNum / 12);
+                const achv = tProp !== 0 ? (rLast / tProp) * 100 : 0;
 
-                const badgeBg = achv >= 100 ? "background-color:#dcfce7; color:#166534;" : (achv >= 80 ? "background-color:#fef9c3; color:#854d0e;" : "background-color:#fee2e2; color:#991b1b;");
+                const badgeBg = achv >= 100
+                    ? "background-color:#dcfce7; color:#166534;"
+                    : (achv >= 80 ? "background-color:#fef9c3; color:#854d0e;" : "background-color:#fee2e2; color:#991b1b;");
+
                 tbodyHtml += `
                     <td>${fmt(rLast)}</td>
                     <td>${fmt(tProp)}</td>
