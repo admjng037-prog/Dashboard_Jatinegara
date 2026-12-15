@@ -239,6 +239,484 @@
         .pms-table thead tr:nth-child(2) th { top: 37px; z-index: 10; background: #f8fafc; color: var(--text-main); font-size: 10px; }
         .pms-table tbody tr:hover td { opacity: 0.85; cursor: default; }
         .heatmap-cell { font-weight: 800; text-shadow: 0px 0px 1px rgba(255,255,255,0.3); }
+    
+        /* === STYLE INTERAKTIF KLIK REBOUND & POP-UP GAINER LOOSER === */
+        .rebound-click-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+            border: 1px solid #86efac;
+            color: #065f46;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(6, 95, 70, 0.06);
+        }
+        .hint-pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10b981;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+        }
+        .rebound-th-clickable {
+            cursor: pointer;
+            transition: background-color 0.18s ease, transform 0.12s ease;
+            position: relative;
+        }
+        .rebound-th-clickable:hover {
+            background-color: #065f46 !important;
+        }
+        .rebound-th-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            font-size: 9.5px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .rebound-td-clickable {
+            cursor: pointer;
+            transition: background-color 0.16s ease, box-shadow 0.16s ease;
+            position: relative;
+        }
+        .rebound-td-clickable:hover {
+            background-color: #ecfdf5 !important;
+            box-shadow: inset 0 0 0 1.5px #10b981;
+        }
+        .rebound-cell-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-bottom: 1.5px dashed currentColor;
+            padding-bottom: 1px;
+        }
+        .rebound-cell-icon {
+            font-size: 10px;
+            opacity: 0.72;
+            transition: transform 0.16s ease, opacity 0.16s ease;
+        }
+        .rebound-td-clickable:hover .rebound-cell-icon {
+            opacity: 1;
+            transform: translate(1px, -1px);
+        }
+
+        /* Modal Pop-Up Gainer & Looser */
+        #gl-popup-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .gl-popup-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1180px;
+            max-height: 90vh;
+            border-radius: 14px;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: glPopupFadeIn 0.2s ease-out;
+        }
+        @keyframes glPopupFadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .gl-popup-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 16px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            border-bottom: 3px solid #10b981;
+        }
+        .gl-popup-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .gl-popup-meta-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 11.5px;
+        }
+        .gl-meta-pill {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 3px 10px;
+            border-radius: 999px;
+            color: #e2e8f0;
+        }
+        .gl-meta-pill b {
+            color: #ffffff;
+        }
+        .gl-popup-close-btn {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            flex-shrink: 0;
+        }
+        .gl-popup-close-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+        .gl-popup-controls {
+            background: #f8fafc;
+            padding: 12px 22px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        .gl-popup-controls .filter-group {
+            margin: 0;
+            min-width: 155px;
+            flex: 1;
+        }
+        .gl-popup-controls .filter-group label {
+            font-size: 10.5px;
+            margin-bottom: 3px;
+        }
+        .gl-popup-controls .filter-group select,
+        .gl-popup-controls .filter-group input {
+            padding: 7px 10px;
+            font-size: 12.5px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #ffffff;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .gl-popup-summary {
+            padding: 10px 22px;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #475569;
+        }
+        .gl-popup-body {
+            padding: 14px 22px 20px 22px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .gl-popup-card {
+                max-height: 94vh;
+            }
+            .gl-popup-header {
+                padding: 12px 14px;
+            }
+            .gl-popup-controls, .gl-popup-summary, .gl-popup-body {
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+        }
+
+    
+        /* === EXECUTIVE SUMMARY ENHANCED UI === */
+.exec-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.exec-kpi-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.exec-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
+
+.exec-kpi-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.exec-kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exec-kpi-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 12.5px;
+}
+
+.exec-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.exec-meta-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.exec-meta-val {
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Briefing & Insights Card */
+.exec-briefing-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0f172a;
+  margin-bottom: 22px;
+}
+
+.exec-briefing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.exec-overview-callout {
+  background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+  border: 1px solid #bae6fd;
+  border-left: 4px solid #0284c7;
+  padding: 16px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #1e293b;
+  margin-bottom: 20px;
+}
+
+.exec-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.exec-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.exec-panel-title {
+  margin: 0 0 14px 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exec-styled-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exec-styled-list li {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0ea5e9;
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #334155;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.exec-styled-list.strategy li {
+  border-left-color: #6366f1;
+}
+
+.exec-checklist-box {
+  margin-top: 18px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-left: 4px solid #10b981;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.exec-checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exec-checklist-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #14532d;
+  background: rgba(255, 255, 255, 0.75);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #dcfce7;
+}
+
+.exec-checklist-list li input[type="checkbox"] {
+  margin-top: 4px;
+  accent-color: #10b981;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Matriks Kesiapan Table */
+.exec-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.exec-matrix-table thead th {
+  background-color: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 13px 16px;
+  text-align: right;
+  border-bottom: 2px solid #1e293b;
+}
+
+.exec-matrix-table thead th:first-child {
+  text-align: left;
+  border-top-left-radius: 8px;
+}
+
+.exec-matrix-table thead th:last-child {
+  text-align: center;
+  border-top-right-radius: 8px;
+}
+
+.exec-matrix-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.exec-matrix-table tbody td:first-child {
+  text-align: left;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.exec-matrix-table tbody td:last-child {
+  text-align: center;
+}
+
+.exec-matrix-table tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+
+.exec-matrix-table tbody tr:hover {
+  background-color: #f0f9ff;
+}
+
+@media (max-width: 1100px) {
+  .exec-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exec-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .exec-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
     </style>
 </head>
 <body>
@@ -361,6 +839,95 @@
         </div>
     </div>
 
+    <!-- POP-UP MODAL DATA GAINER & LOOSER DARI DETAIL REBOUND -->
+    <div id="gl-popup-overlay" onclick="if(event.target === this) closeGainLossPopup()">
+        <div class="gl-popup-card">
+            <div class="gl-popup-header">
+                <div>
+                    <div class="gl-popup-title">
+                        <span>📊 Detail Top Gainer & Looser</span>
+                        <span id="gl-popup-period-badge" style="background:#10b981; color:#ffffff; font-size:11.5px; padding:2px 10px; border-radius:6px;">DTD H-2</span>
+                    </div>
+                    <div class="gl-popup-meta-badges">
+                        <span class="gl-meta-pill">🏢 Outlet: <b id="gl-popup-outlet-label">Semua Cabang</b></span>
+                        <span class="gl-meta-pill">📦 Produk: <b id="gl-popup-produk-label">Semua Produk</b></span>
+                        <span class="gl-meta-pill">📅 Pembanding: <b id="gl-popup-date-range">-</b></span>
+                    </div>
+                </div>
+                <button type="button" class="gl-popup-close-btn" onclick="closeGainLossPopup()">✕ Tutup</button>
+            </div>
+
+            <div class="gl-popup-controls">
+                <div class="filter-group">
+                    <label>PERIODE REBOUND</label>
+                    <select id="gl-popup-periode" onchange="renderGainLossPopupTable()">
+                        <option value="DTD_H2">DTD H-2 (Yesterday)</option>
+                        <option value="MTD">MTD (Last Month)</option>
+                        <option value="YTD">YTD (Last Year)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>JENIS PRODUK</label>
+                    <select id="gl-popup-produk" onchange="renderGainLossPopupTable()">
+                        <option value="ALL">Semua Produk</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>URUTKAN (SORT BY)</label>
+                    <select id="gl-popup-sort" onchange="renderGainLossPopupTable()">
+                        <option value="LOOSER">📉 Top Looser (Terendah ke Tertinggi)</option>
+                        <option value="GAINER">📈 Top Gainer (Tertinggi ke Terendah)</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="max-width: 130px; min-width: 110px;">
+                    <label>TAMPILKAN</label>
+                    <select id="gl-popup-rank" onchange="renderGainLossPopupTable()">
+                        <option value="10">Top 10</option>
+                        <option value="25" selected>Top 25</option>
+                        <option value="50">Top 50</option>
+                        <option value="100">Top 100</option>
+                        <option value="9999">Semua Data</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="min-width: 180px;">
+                    <label>CARI NASABAH / CIF</label>
+                    <input type="text" id="gl-popup-search" oninput="renderGainLossPopupTable()" placeholder="Ketik nama / CIF...">
+                </div>
+                <button type="button" class="export-btn" onclick="exportExcelGLPopup()" style="background-color: #10b981; color: white; border: none; padding: 8px 14px; height: 34px; font-size: 12px;">
+                    📊 Export Excel
+                </button>
+            </div>
+
+            <div class="gl-popup-summary" id="gl-popup-summary-bar">
+                <span>Memuat data Gainer & Looser...</span>
+            </div>
+
+            <div class="gl-popup-body">
+                <div class="table-responsive">
+                    <table class="kpi-table" id="gl-popup-table" style="white-space: nowrap;">
+                        <thead>
+                            <tr>
+                                <th style="background-color: #84cc16; color: #3f6212;">No</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">CIF</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">Nama Nasabah</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">Cabang</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">Segmen</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">Jenis Produk</th>
+                                <th style="background-color: #84cc16; color: #3f6212;" id="gl-popup-col-date1">-</th>
+                                <th style="background-color: #84cc16; color: #3f6212;" id="gl-popup-col-date2">-</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">Delta Saldo</th>
+                                <th style="background-color: #84cc16; color: #3f6212;">% Perubahan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gl-popup-table-body">
+                            <tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- HEADER HP -->
     <div class="mobile-header" id="mobile-header" style="display: none;">
         <button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
@@ -377,7 +944,10 @@
             
 			<div class="menu-category">Menu Utama</div>
 <ul class="menu-list">
-    <li class="menu-item active" onclick="switchMenu('SCORE_PMS', this)">
+    <li class="menu-item active" onclick="switchMenu('EXECUTIVE_SUMMARY', this)">
+        <span class="icon">🧭</span> Executive Summary
+    </li>
+    <li class="menu-item" onclick="switchMenu('SCORE_PMS', this)">
         <span class="icon">🏆</span> Score PMS
     </li>
     <li class="menu-item" onclick="switchMenu('PROFIT_LOSS', this)">
@@ -481,7 +1051,7 @@
     <!-- MAIN CONTENT -->
     <div class="main-content" id="dashboard-content">
         <div class="header-wrapper">
-            <h1 class="page-title" id="page-title">Dashboard DPK Cabang</h1>
+            <h1 class="page-title" id="page-title">Executive Summary & Strategy</h1>
             <div class="action-buttons">
                 <button class="export-btn" onclick="downloadPDF()">⬇ Download PDF</button>
                 <button class="logout-btn" onclick="logout()">🚪 Logout</button>
@@ -500,7 +1070,7 @@
 		let SESSION_TOKEN = null;
         let USER_ROLE = null;
         let USER_INFO = null;
-        let CURRENT_MENU = "SCORE_PMS"; 
+        let CURRENT_MENU = "EXECUTIVE_SUMMARY"; 
         let activeChart = null;
         let gaugeChart = null;
         let distributionChart = null;
@@ -520,6 +1090,10 @@
         let globalBookingSalesArray = []; // Variabel global untuk menampung data booking sebelum difilter
 
         const CONFIG = {
+            "EXECUTIVE_SUMMARY": {
+                title: "Executive Summary & Strategy",
+                type: "executive_summary"
+            },
             "SCORE_PMS": {
                 title: "Score PMS Cabang",
                 type: "pms"
@@ -803,8 +1377,8 @@
 
             document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
             document.querySelector('.menu-item').classList.add('active');
-            CURRENT_MENU = "SCORE_PMS";
-            document.getElementById('page-title').innerText = CONFIG["SCORE_PMS"].title;
+            CURRENT_MENU = "EXECUTIVE_SUMMARY";
+			document.getElementById('page-title').innerText = CONFIG["EXECUTIVE_SUMMARY"].title;
             document.getElementById("content-body-area").innerHTML = "";
             document.getElementById("filter-container-area").innerHTML = "";
 
@@ -1047,6 +1621,108 @@
             }
             return String(val).trim();
         }
+		function toLocalISODate(val) {
+    if (!val) return null;
+    if (val instanceof Date && !isNaN(val.getTime())) {
+        const y = val.getFullYear();
+        const m = String(val.getMonth() + 1).padStart(2, '0');
+        const d = String(val.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    const str = String(val).trim();
+    if (!str) return null;
+    const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+    }
+    const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+    }
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    return null;
+}
+
+function getAvailableDateColumns(D_REAL) {
+    if (!D_REAL || D_REAL.length < 2 || !D_REAL[1]) return [];
+    const colReal = D_REAL[1];
+    const nonZeroCols = [];
+    const nonEmptyCols = [];
+
+    for (let c = 5; c < colReal.length - 1; c++) {
+        const rawHeader = colReal[c];
+        const isoDate = toLocalISODate(rawHeader);
+        const label = formatHeaderDate(rawHeader);
+        if (!isoDate && !label) continue;
+
+        let hasAnyNumeric = false;
+        let hasNonZeroNumeric = false;
+        for (let r = 2; r < D_REAL.length; r++) {
+            const val = D_REAL[r] ? D_REAL[r][c] : undefined;
+            if (val !== undefined && val !== null && String(val).trim() !== "") {
+                const num = typeof val === "number" ? val : parseFloat(String(val).replace(/,/g, ""));
+                if (!isNaN(num)) {
+                    hasAnyNumeric = true;
+                    if (num !== 0) {
+                        hasNonZeroNumeric = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        const item = {
+            idx: c,
+            iso: isoDate || String(rawHeader).trim(),
+            label: label || String(rawHeader).trim()
+        };
+        if (hasNonZeroNumeric) nonZeroCols.push(item);
+        if (hasAnyNumeric) nonEmptyCols.push(item);
+    }
+
+    const validCols = nonZeroCols.length > 0 ? nonZeroCols : nonEmptyCols;
+    validCols.sort((a, b) => a.iso.localeCompare(b.iso));
+    return validCols;
+}
+
+function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
+    const todayISO = toLocalISODate(new Date());
+    let chosenDate = null;
+
+    if (validDateCols && validDateCols.length > 0) {
+        // 1. Prioritaskan tanggal hari ini jika data sudah terupdate
+        const todayMatch = validDateCols.find(d => d.iso === todayISO);
+        if (todayMatch) {
+            chosenDate = todayMatch;
+        } else {
+            // 2. Jika belum ada data hari ini, ambil tanggal data terakhir yang tersedia
+            const pastOrToday = validDateCols.filter(d => d.iso <= todayISO);
+            chosenDate = pastOrToday.length > 0
+                ? pastOrToday[pastOrToday.length - 1]
+                : validDateCols[validDateCols.length - 1];
+        }
+    }
+
+    let chosenTarget = null;
+    if (targetOptions && targetOptions.length > 0) {
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        let refDate = chosenDate && /^\d{4}-\d{2}-\d{2}$/.test(chosenDate.iso)
+            ? new Date(chosenDate.iso + "T00:00:00")
+            : new Date();
+        if (isNaN(refDate.getTime())) refDate = new Date();
+
+        const refLabel = months[refDate.getMonth()] + "-" + String(refDate.getFullYear()).slice(-2);
+        chosenTarget = targetOptions.find(t => t.val === refLabel) || targetOptions[targetOptions.length - 1];
+    }
+
+    return { chosenDate, chosenTarget };
+}
 
         async function fetchAPI(isManualRefresh = false) {
             if (!SESSION_TOKEN) return handleUnauthorized();
@@ -1263,7 +1939,13 @@
                 `;
 
                 contentArea.innerHTML = `
-                    <div class="section-subtitle">Tabel Detail Realisasi & Rebound</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                        <div class="section-subtitle" style="margin: 0;">Tabel Detail Realisasi & Rebound</div>
+                        <div class="rebound-click-hint">
+                            <span class="hint-pulse-dot"></span>
+                            <span>💡 <b>Petunjuk:</b> Klik pada kolom atau angka <b>DTD H-2</b>, <b>MTD</b>, atau <b>YTD</b> untuk melihat pop-up rincian <b>Top Gainer & Looser</b> sesuai outlet terpilih.</span>
+                        </div>
+                    </div>
                     <div class="table-card">
                         <div class="table-responsive">
                             <table class="kpi-table" id="dpk-detail-table">
@@ -1271,16 +1953,21 @@
                                 <tbody id="dpk-detail-table-body"></tbody>
                             </table>
                         </div>
+                        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 11.5px; color: #475569; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span>🔍</span>
+                            <span>Kolom <b style="color:#047857;">DTD H-2</b>, <b style="color:#047857;">MTD</b>, dan <b style="color:#047857;">YTD</b> dapat diklik untuk menampilkan pop-up nasabah <b>Gainer & Looser</b> dari menu Gainer Looser sesuai filter <b>Outlet</b> yang dipilih.</span>
+                        </div>
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 30px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
                         <div class="leaderboard-section-title" style="margin: 0;">🏆 LEADERBOARD CABANG</div>
-                        <div class="filter-group" style="max-width: 250px; min-width: 200px;">
+                        <div class="filter-group" style="max-width: 280px; min-width: 220px;">
                             <label style="font-size:10px;">URUTKAN BERDASARKAN:</label>
                             <select id="leaderboard-metric-select" onchange="updateLeaderboardData()">
                                 <option value="gapProps">Gap to T_Props</option>
                                 <option value="gapTFY">Gap to T_FY 2026</option>
-                                <option value="dtd">DTD</option>
+                                <option value="dtd">DTD (Tgl Terakhir vs Sebelumnya)</option>
+                                <option value="dtdPrev">DTD H-2 (Tgl -2 vs Tgl -3)</option>
                                 <option value="mtd">MTD</option>
                                 <option value="ytd">YTD</option>
                             </select>
@@ -1849,6 +2536,9 @@ contentArea.innerHTML = `
             // Trigger otomatis saat menu dibuka
             renderGainLossDashboard();
         }
+        else if (cfg.type === "executive_summary") {
+            renderExecutiveSummaryFiltersAndDashboard();
+        }
         else if (cfg.type === "user_management") {
             filterArea.innerHTML = `
                 <div class="filter-group">
@@ -2217,11 +2907,18 @@ contentArea.innerHTML = `
             const selTarg = document.getElementById("target-date-select");
             const selOutl = document.getElementById("outlet-select");
 
+            const validCols = getAvailableDateColumns(D_REAL);
+            const { chosenDate, chosenTarget } = resolveAutoSelectedDateAndTarget(validCols, targets);
+
             if(selDate) {
                 selDate.innerHTML = "";
-                dates.forEach(d => selDate.add(new Option(d.val, d.idx)));
+                validCols.forEach(d => selDate.add(new Option(d.label, d.idx)));
+                if(chosenDate) selDate.value = String(chosenDate.idx);
             }
-            if(selTarg && selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
+            if(selTarg) {
+                if(selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
+                if(chosenTarget) selTarg.value = String(chosenTarget.idx);
+            }
             if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
 
             renderDpkDetailDashboard();
@@ -2230,6 +2927,17 @@ contentArea.innerHTML = `
         function formatGapWithArrow(num) {
             let absVal = Math.abs(num).toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2});
             return num < 0 ? `<span class="text-red">↓ -${absVal}</span>` : `<span class="text-green">↑ +${absVal}</span>`;
+        }
+
+        function formatShortDate(val) {
+            if (!val) return "";
+            let d = new Date(val);
+            if (!isNaN(d.getTime())) {
+                const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                let day = String(d.getDate()).padStart(2, '0');
+                return `${day} ${months[d.getMonth()]}`;
+            }
+            return String(val).trim();
         }
 
         function renderDpkDetailDashboard() {
@@ -2252,46 +2960,68 @@ contentArea.innerHTML = `
             let tfyIdx = -1; 
             for(let i=2; i<D_TARG[1].length; i++) { if(formatTargetHeader(D_TARG[1][i]) === "Dec-26") tfyIdx = i; }
 
-            let selDateObjForH1 = new Date(formatDate(D_REAL[1][sDateIdx]));
-            selDateObjForH1.setDate(selDateObjForH1.getDate() - 1);
-            let targetH1Str = selDateObjForH1.toISOString().split('T')[0];
-
-            let hMin1Idx = sDateIdx;
+            // Kumpulkan seluruh kolom tanggal yang memiliki data, urut kronologis
+            let validDates = [];
             for(let i = 5; i < D_REAL[1].length - 1; i++) {
-                if(formatDate(D_REAL[1][i]) === targetH1Str) { hMin1Idx = i; break; }
+                let fDate = formatDate(D_REAL[1][i]);
+                if(fDate) {
+                    let hasDataInColumn = false;
+                    for(let r = 2; r < D_REAL.length; r++) {
+                        let val = D_REAL[r][i];
+                        if(val !== undefined && val !== null && String(val).trim() !== "" && !isNaN(parseFloat(val))) {
+                            hasDataInColumn = true;
+                            break;
+                        }
+                    }
+                    if(hasDataInColumn) validDates.push({ idx: i, val: fDate });
+                }
             }
+            validDates.sort((a, b) => a.val.localeCompare(b.val));
 
-            let selectedDateStr = D_REAL[1][sDateIdx];
+            // Tentukan index 4 tanggal terakhir untuk tampilan 3 tanggal terakhir & pembanding rebound:
+            // idxT0 = tgl terakhir, idxT1 = tgl sebelumnya, idxT2 = tgl 2 hari sebelumnya, idxT3 = tgl 3 hari sebelumnya
+            let posT0 = validDates.findIndex(d => d.idx === sDateIdx);
+            let idxT0 = posT0 !== -1 ? validDates[posT0].idx : sDateIdx;
+            let idxT1 = posT0 >= 1 ? validDates[posT0 - 1].idx : idxT0;
+            let idxT2 = posT0 >= 2 ? validDates[posT0 - 2].idx : idxT1;
+            let idxT3 = posT0 >= 3 ? validDates[posT0 - 3].idx : idxT2;
+
+            let selectedDateStr = D_REAL[1][idxT0];
             let selDateObj = new Date(formatDate(selectedDateStr));
             let targetPrevMonth = selDateObj.getMonth() === 0 ? 11 : selDateObj.getMonth() - 1;
             let targetPrevYear = selDateObj.getMonth() === 0 ? selDateObj.getFullYear() - 1 : selDateObj.getFullYear();
 
-            let mMin1Idx = sDateIdx; 
+            let mMin1Idx = idxT0; 
             for(let i = 5; i < D_REAL[1].length - 1; i++) {
                 let d = new Date(formatDate(D_REAL[1][i]));
                 if(!isNaN(d.getTime()) && d.getMonth() === targetPrevMonth && d.getFullYear() === targetPrevYear) mMin1Idx = i;
             }
 
+            let labelRebound1 = `${formatShortDate(D_REAL[1][idxT0])} vs ${formatShortDate(D_REAL[1][idxT1])}`;
+            let labelRebound2 = `${formatShortDate(D_REAL[1][idxT2])} vs ${formatShortDate(D_REAL[1][idxT3])}`;
+
             let headHtml = `
                 <tr>
                     <th rowspan="2" style="text-align:center; vertical-align:middle; background-color:#0f172a; border: 1px solid #1e293b;">Produk</th>
-                    <th colspan="4" style="text-align:center; background-color:#1e293b; border: 1px solid #334155;">Realisasi</th>
+                    <th colspan="5" style="text-align:center; background-color:#1e293b; border: 1px solid #334155;">Realisasi</th>
                     <th colspan="2" style="text-align:center; background-color:#b45309; border: 1px solid #78350f;">Target</th>
                     <th colspan="2" style="text-align:center; background-color:#475569; border: 1px solid #334155;">Gap To Target</th>
-                    <th colspan="3" style="text-align:center; background-color:#047857; border: 1px solid #064e3b;">Rebound</th>
+                    <th colspan="4" style="text-align:center; background-color:#047857; border: 1px solid #064e3b;">Rebound</th>
                 </tr>
                 <tr>
                     <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">Dec-25</th>
                     <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][mMin1Idx])}</th>
-                    <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][hMin1Idx])}</th>
-                    <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][sDateIdx])}</th>
+                    <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][idxT2])}</th>
+                    <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][idxT1])}</th>
+                    <th style="background-color:#0f172a; border: 1px solid #1e293b; font-size:12px;">${formatHeaderDate(D_REAL[1][idxT0])}</th>
                     <th style="background-color:#b45309; border: 1px solid #78350f; font-size:12px;">T_Props</th>
                     <th style="background-color:#b45309; border: 1px solid #78350f; font-size:12px;">T_FY 2026</th>
                     <th style="background-color:#475569; border: 1px solid #334155; font-size:12px;">to T_Props</th>
                     <th style="background-color:#475569; border: 1px solid #334155; font-size:12px;">to T_FY 2026</th>
-                    <th style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">DTD</th>
-                    <th style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">MTD</th>
-                    <th style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">YTD</th>
+                    <th style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">DTD<br><span style="font-size:10px; font-weight:500;">(${labelRebound1})</span></th>
+                    <th class="rebound-th-clickable" onclick="openGainLossPopup('DTD_H2', '', null)" title="Klik untuk melihat pop-up Gainer & Looser periode DTD H-2 sesuai outlet terpilih" style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">DTD H-2 <span class="rebound-th-badge">🔍 Klik</span><br><span style="font-size:10px; font-weight:500;">(${labelRebound2})</span></th>
+                    <th class="rebound-th-clickable" onclick="openGainLossPopup('MTD', '', null)" title="Klik untuk melihat pop-up Gainer & Looser periode MTD sesuai outlet terpilih" style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">MTD <span class="rebound-th-badge">🔍 Klik</span></th>
+                    <th class="rebound-th-clickable" onclick="openGainLossPopup('YTD', '', null)" title="Klik untuk melihat pop-up Gainer & Looser periode YTD sesuai outlet terpilih" style="background-color:#047857; border: 1px solid #064e3b; font-size:12px;">YTD <span class="rebound-th-badge">🔍 Klik</span></th>
                 </tr>
             `;
             document.getElementById("dpk-detail-table-head").innerHTML = headHtml;
@@ -2302,12 +3032,14 @@ contentArea.innerHTML = `
             let leaderboardProduct = CURRENT_MENU === "DPK_TABUNGAN" ? "Tabungan All" : CONFIG[CURRENT_MENU].products[0];
 
             CONFIG[CURRENT_MENU].products.forEach(prodName => {
-                let valCurr = 0, valH1 = 0, valM1 = 0, valDec25 = 0, valTProp = 0, valTFY = 0;
+                let valT0 = 0, valT1 = 0, valT2 = 0, valT3 = 0, valM1 = 0, valDec25 = 0, valTProp = 0, valTFY = 0;
                 
                 for(let r = 2; r < D_REAL.length; r++) {
                     if(String(D_REAL[r][0]).trim() === prodName && (sOutlet === "ALL" || String(D_REAL[r][4]).trim() === sOutlet)) {
-                        valCurr += parseFloat(D_REAL[r][sDateIdx]) || 0;     
-                        valH1 += parseFloat(D_REAL[r][hMin1Idx]) || 0;       
+                        valT0 += parseFloat(D_REAL[r][idxT0]) || 0;     
+                        valT1 += parseFloat(D_REAL[r][idxT1]) || 0;       
+                        valT2 += parseFloat(D_REAL[r][idxT2]) || 0;
+                        valT3 += parseFloat(D_REAL[r][idxT3]) || 0;
                         valM1 += parseFloat(D_REAL[r][mMin1Idx]) || 0;       
                         valDec25 += parseFloat(D_REAL[r][des25Idx]) || 0;    
                     }
@@ -2315,26 +3047,29 @@ contentArea.innerHTML = `
                 valTProp = getTargetVal(D_TARG, prodName, sOutlet, sTargIdx);
                 valTFY = getTargetVal(D_TARG, prodName, sOutlet, tfyIdx);
 
-                let gapProps = valCurr - valTProp;
-                let gapTFY = valCurr - valTFY;
-                let dtd = valCurr - valH1;
-                let mtd = valCurr - valM1;
-                let ytd = valCurr - valDec25;
+                let gapProps = valT0 - valTProp;
+                let gapTFY = valT0 - valTFY;
+                let dtd = valT0 - valT1;
+                let dtdPrev = valT2 - valT3;
+                let mtd = valT0 - valM1;
+                let ytd = valT0 - valDec25;
 
                 tbodyHtml += `
                     <tr style="text-align:right;">
                         <td style="text-align:left;"><b>${prodName}</b></td>
                         <td>${formatM(valDec25 / 1e9).replace(' M', '')}</td>
                         <td>${formatM(valM1 / 1e9).replace(' M', '')}</td>
-                        <td>${formatM(valH1 / 1e9).replace(' M', '')}</td>
-                        <td style="background-color:#f1f5f9;"><b>${formatM(valCurr / 1e9).replace(' M', '')}</b></td>
+                        <td>${formatM(valT2 / 1e9).replace(' M', '')}</td>
+                        <td>${formatM(valT1 / 1e9).replace(' M', '')}</td>
+                        <td style="background-color:#f1f5f9;"><b>${formatM(valT0 / 1e9).replace(' M', '')}</b></td>
                         <td>${formatM(valTProp / 1e9).replace(' M', '')}</td>
                         <td>${formatM(valTFY / 1e9).replace(' M', '')}</td>
                         <td><b>${formatGapWithArrow(gapProps / 1e9)}</b></td>
                         <td><b>${formatGapWithArrow(gapTFY / 1e9)}</b></td>
                         <td><b>${formatGapWithArrow(dtd / 1e9)}</b></td>
-                        <td><b>${formatGapWithArrow(mtd / 1e9)}</b></td>
-                        <td><b>${formatGapWithArrow(ytd / 1e9)}</b></td>
+                        <td class="rebound-td-clickable" data-period="DTD_H2" data-prod="${prodName.replace(/"/g, '&quot;')}" data-val="${dtdPrev}" onclick="handleReboundCellClick(this)" title="Klik untuk melihat rincian Gainer & Looser (${prodName} - DTD H-2)"><b class="rebound-cell-link">${formatGapWithArrow(dtdPrev / 1e9)}<span class="rebound-cell-icon">↗</span></b></td>
+                        <td class="rebound-td-clickable" data-period="MTD" data-prod="${prodName.replace(/"/g, '&quot;')}" data-val="${mtd}" onclick="handleReboundCellClick(this)" title="Klik untuk melihat rincian Gainer & Looser (${prodName} - MTD)"><b class="rebound-cell-link">${formatGapWithArrow(mtd / 1e9)}<span class="rebound-cell-icon">↗</span></b></td>
+                        <td class="rebound-td-clickable" data-period="YTD" data-prod="${prodName.replace(/"/g, '&quot;')}" data-val="${ytd}" onclick="handleReboundCellClick(this)" title="Klik untuk melihat rincian Gainer & Looser (${prodName} - YTD)"><b class="rebound-cell-link">${formatGapWithArrow(ytd / 1e9)}<span class="rebound-cell-icon">↗</span></b></td>
                     </tr>
                 `;
             });
@@ -2347,10 +3082,12 @@ contentArea.innerHTML = `
                 
                 if(rProd === leaderboardProduct && rOutlet && rOutlet !== "ALL") {
                     if(!outletSummaryMap[rOutlet]) {
-                        outletSummaryMap[rOutlet] = { curr: 0, h1: 0, m1: 0, dec25: 0 };
+                        outletSummaryMap[rOutlet] = { t0: 0, t1: 0, t2: 0, t3: 0, m1: 0, dec25: 0 };
                     }
-                    outletSummaryMap[rOutlet].curr += parseFloat(D_REAL[r][sDateIdx]) || 0;
-                    outletSummaryMap[rOutlet].h1 += parseFloat(D_REAL[r][hMin1Idx]) || 0;
+                    outletSummaryMap[rOutlet].t0 += parseFloat(D_REAL[r][idxT0]) || 0;
+                    outletSummaryMap[rOutlet].t1 += parseFloat(D_REAL[r][idxT1]) || 0;
+                    outletSummaryMap[rOutlet].t2 += parseFloat(D_REAL[r][idxT2]) || 0;
+                    outletSummaryMap[rOutlet].t3 += parseFloat(D_REAL[r][idxT3]) || 0;
                     outletSummaryMap[rOutlet].m1 += parseFloat(D_REAL[r][mMin1Idx]) || 0;
                     outletSummaryMap[rOutlet].dec25 += parseFloat(D_REAL[r][des25Idx]) || 0;
                 }
@@ -2363,11 +3100,12 @@ contentArea.innerHTML = `
 
                 globalCalculatedRows.push({
                     name: outName,
-                    gapProps: (oData.curr - oTProp) / 1e9,
-                    gapTFY: (oData.curr - oTFY) / 1e9,
-                    dtd: (oData.curr - oData.h1) / 1e9,
-                    mtd: (oData.curr - oData.m1) / 1e9,
-                    ytd: (oData.curr - oData.dec25) / 1e9
+                    gapProps: (oData.t0 - oTProp) / 1e9,
+                    gapTFY: (oData.t0 - oTFY) / 1e9,
+                    dtd: (oData.t0 - oData.t1) / 1e9,
+                    dtdPrev: (oData.t2 - oData.t3) / 1e9,
+                    mtd: (oData.t0 - oData.m1) / 1e9,
+                    ytd: (oData.t0 - oData.dec25) / 1e9
                 });
             });
 
@@ -2391,6 +3129,16 @@ contentArea.innerHTML = `
             const container = document.getElementById(elementId);
             if(!container) return;
             
+            const metricLabels = {
+                gapProps: "GAP TO T_PROPS",
+                gapTFY: "GAP TO T_FY 2026",
+                dtd: "DTD (TGL TERAKHIR VS SEBELUMNYA)",
+                dtdPrev: "DTD H-2 (TGL -2 VS TGL -3)",
+                mtd: "MTD",
+                ytd: "YTD"
+            };
+            const labelText = metricLabels[metric] || metric.toUpperCase();
+
             container.innerHTML = listData.length === 0 ? `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Tidak ada data</div>` : "";
             
             listData.forEach((s, idx) => {
@@ -2404,7 +3152,7 @@ contentArea.innerHTML = `
                             <div class="rank-badge ${rankClass}">${rankIcon}</div>
                             <div>
                                 <div class="sales-name">${s.name}</div>
-                                <div class="sales-meta">Kriteria: ${metric.toUpperCase()}</div>
+                                <div class="sales-meta">Kriteria: ${labelText}</div>
                             </div>
                         </div>
                         <div class="sales-score" style="font-size: 13px;">${formatGapWithArrow(scoreVal)}</div>
@@ -2476,11 +3224,18 @@ contentArea.innerHTML = `
             const selTarg = document.getElementById("target-date-select");
             const selOutl = document.getElementById("outlet-select");
 
+            const validCols = getAvailableDateColumns(D_REAL);
+            const { chosenDate, chosenTarget } = resolveAutoSelectedDateAndTarget(validCols, targets);
+
             if(selDate) {
                 selDate.innerHTML = "";
-                dates.forEach(d => selDate.add(new Option(d.val, d.idx)));
+                validCols.forEach(d => selDate.add(new Option(d.label, d.idx)));
+                if(chosenDate) selDate.value = String(chosenDate.idx);
             }
-            if(selTarg && selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
+            if(selTarg) {
+                if(selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
+                if(chosenTarget) selTarg.value = String(chosenTarget.idx);
+            }
             if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
 
             renderStandardDashboard();
@@ -2689,7 +3444,7 @@ function isOutletInHub(outletName, hub) {
                 if(bProp) {
                     bProp.innerText = tM === 0 ? "No Target" : acvProp.toFixed(2).replace('.', ',') + "% PROP";
                     bProp.style.backgroundColor = tM===0 ? "#e0e0e0" : (acvProp>=100 ? "#d1fae5" : "#fee2e2");
-                    bProp.style.color = tM===0 ? "#777" : (acvProp>=100 ? "#10b981" : "#10b981");
+                    bProp.style.color = tM===0 ? "#777" : (acvProp>=100 ? "#10b981" : "#ef4444");
                 }
 
                 let setGap = (id, val) => { 
@@ -4119,6 +4874,322 @@ function isOutletInHub(outletName, hub) {
             return parseFloat(str) || 0;
         }
 
+        
+        // =========================================================================
+        // POP-UP GAINER & LOOSER DARI DETAIL REBOUND (DTD H-2, MTD, YTD)
+        // =========================================================================
+        let GL_POPUP_STATE = {
+            outlet: "ALL",
+            periodKey: "DTD_H2",
+            clickedProd: "",
+            clickedVal: null
+        };
+
+        function handleReboundCellClick(tdEl) {
+            let periodKey = tdEl.getAttribute("data-period") || "DTD_H2";
+            let prodName = tdEl.getAttribute("data-prod") || "";
+            let rawVal = tdEl.getAttribute("data-val");
+            let numVal = (rawVal !== null && rawVal !== "") ? parseFloat(rawVal) : null;
+            openGainLossPopup(periodKey, prodName, numVal);
+        }
+
+        function matchGainLossPeriod(rowPeriode, periodKey) {
+            let p = String(rowPeriode || "").trim().toLowerCase();
+            if (periodKey === "DTD_H2") {
+                return p.includes("yesterday") || p.includes("dtd") || p.includes("h-2") || p.includes("day");
+            } else if (periodKey === "MTD") {
+                return p.includes("last month") || p.includes("month") || p.includes("mtd");
+            } else if (periodKey === "YTD") {
+                return p.includes("last year") || p.includes("year") || p.includes("ytd");
+            }
+            return false;
+        }
+
+        function matchGainLossOutlet(rowCabang, selectedOutlet) {
+            if (!selectedOutlet || selectedOutlet === "ALL") return true;
+            let cRow = String(rowCabang || "").trim().toUpperCase();
+            let cSel = String(selectedOutlet || "").trim().toUpperCase();
+            if (!cRow) return false;
+            if (cRow === cSel) return true;
+
+            // Cocokkan 2 digit kode cabang di awal (misal "00 - JATINEGARA" vs "00 - KC JATINEGARA")
+            let codeRowMatch = cRow.match(/^(\d{2})\b/);
+            let codeSelMatch = cSel.match(/^(\d{2})\b/);
+            if (codeRowMatch && codeSelMatch && codeRowMatch[1] === codeSelMatch[1]) {
+                return true;
+            }
+            if (cRow.includes(cSel) || cSel.includes(cRow)) {
+                return true;
+            }
+            return false;
+        }
+
+        function resolveInitialPopupProduct(clickedProd, menuKey, availableProducts) {
+            if (!availableProducts || availableProducts.length === 0) return "ALL";
+            let target = String(clickedProd || "").toLowerCase();
+            let mKey = String(menuKey || "").toLowerCase();
+
+            // Jika spesifik WEM / Private, cek apakah ada di daftar produk GainLoss
+            if (target.includes("wem") || target.includes("private")) {
+                let exactWem = availableProducts.find(p => p.toLowerCase().includes("wem") || p.toLowerCase().includes("private"));
+                if (exactWem) return exactWem;
+            }
+
+            let keyword = "";
+            if (target.includes("tabungan") || mKey.includes("tabungan")) keyword = "tabungan";
+            else if (target.includes("giro") || mKey.includes("giro")) keyword = "giro";
+            else if (target.includes("deposito") || mKey.includes("deposito")) keyword = "deposito";
+            else if (target.includes("fleksi") || mKey.includes("fleksi")) keyword = "fleksi";
+            else if (target.includes("griya") || mKey.includes("griya")) keyword = "griya";
+            else if (target.includes("instan") || mKey.includes("instan")) keyword = "instan";
+            else if (target.includes("kur") || mKey.includes("kur")) keyword = "kur";
+            else if (target.includes("bwu") || mKey.includes("bwu")) keyword = "bwu";
+            else if (target.includes("bcm") || mKey.includes("bcm")) keyword = "bcm";
+
+            if (keyword) {
+                let found = availableProducts.find(p => p.toLowerCase().includes(keyword));
+                if (found) return found;
+            }
+            return "ALL";
+        }
+
+        function openGainLossPopup(periodKey, prodName, reboundVal) {
+            let overlay = document.getElementById("gl-popup-overlay");
+            if (!overlay) return;
+
+            let outletEl = document.getElementById("outlet-select");
+            let selectedOutlet = outletEl ? outletEl.value : "ALL";
+            let outletText = (outletEl && outletEl.selectedIndex >= 0) ? outletEl.options[outletEl.selectedIndex].text : "Semua Cabang";
+
+            GL_POPUP_STATE = {
+                outlet: selectedOutlet,
+                periodKey: periodKey || "DTD_H2",
+                clickedProd: prodName || "",
+                clickedVal: reboundVal
+            };
+
+            document.getElementById("gl-popup-outlet-label").innerText = outletText;
+            document.getElementById("gl-popup-produk-label").innerText = prodName || (CONFIG[CURRENT_MENU] ? CONFIG[CURRENT_MENU].title.replace("Detail Rebound - ", "") : "Semua Produk");
+
+            let selPeriode = document.getElementById("gl-popup-periode");
+            if (selPeriode) selPeriode.value = GL_POPUP_STATE.periodKey;
+
+            let selSort = document.getElementById("gl-popup-sort");
+            if (selSort) {
+                // Jika nilai rebound negatif, utamakan Top Looser; jika positif, utamakan Top Gainer
+                if (typeof reboundVal === "number" && !isNaN(reboundVal) && reboundVal > 0) {
+                    selSort.value = "GAINER";
+                } else {
+                    selSort.value = "LOOSER";
+                }
+            }
+
+            let searchInput = document.getElementById("gl-popup-search");
+            if (searchInput) searchInput.value = "";
+
+            // Kumpulkan daftar produk unik dari RAW.gainloss
+            let selProduk = document.getElementById("gl-popup-produk");
+            let produkSet = new Set();
+            if (RAW && RAW.gainloss && RAW.gainloss.length > 1) {
+                for (let i = 1; i < RAW.gainloss.length; i++) {
+                    let row = RAW.gainloss[i];
+                    if (row && row[4]) produkSet.add(String(row[4]).trim());
+                }
+            }
+            let sortedProds = Array.from(produkSet).sort();
+            if (selProduk) {
+                selProduk.innerHTML = `<option value="ALL">Semua Produk</option>`;
+                sortedProds.forEach(p => selProduk.add(new Option(p, p)));
+                let matchedProd = resolveInitialPopupProduct(prodName, CURRENT_MENU, sortedProds);
+                selProduk.value = matchedProd;
+            }
+
+            overlay.style.display = "flex";
+            document.body.style.overflow = "hidden";
+            renderGainLossPopupTable();
+        }
+
+        function closeGainLossPopup() {
+            let overlay = document.getElementById("gl-popup-overlay");
+            if (overlay) overlay.style.display = "none";
+            document.body.style.overflow = "";
+        }
+
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "Escape") {
+                let overlay = document.getElementById("gl-popup-overlay");
+                if (overlay && overlay.style.display === "flex") {
+                    closeGainLossPopup();
+                }
+            }
+        });
+
+        function renderGainLossPopupTable() {
+            let tbody = document.getElementById("gl-popup-table-body");
+            let summaryBar = document.getElementById("gl-popup-summary-bar");
+            if (!tbody) return;
+
+            let glData = (RAW && RAW.gainloss) ? RAW.gainloss : null;
+            if (!glData || glData.length < 2) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:24px; color:var(--text-muted);">Data Gainer & Looser belum tersedia dari server.</td></tr>`;
+                if (summaryBar) summaryBar.innerHTML = `<span>Data Gainer & Looser kosong.</span>`;
+                return;
+            }
+
+            let periodKey = document.getElementById("gl-popup-periode").value || "DTD_H2";
+            let fProduk = document.getElementById("gl-popup-produk").value || "ALL";
+            let sortMode = document.getElementById("gl-popup-sort").value || "LOOSER";
+            let rankLimit = parseInt(document.getElementById("gl-popup-rank").value) || 25;
+            let searchQuery = (document.getElementById("gl-popup-search").value || "").trim().toLowerCase();
+            let fOutlet = GL_POPUP_STATE.outlet || "ALL";
+
+            // Update badge periode & label tanggal pembanding (sama seperti renderGainLossDashboard)
+            let periodBadge = document.getElementById("gl-popup-period-badge");
+            let periodNameMap = {
+                "DTD_H2": "DTD H-2 (Yesterday)",
+                "MTD": "MTD (Last Month)",
+                "YTD": "YTD (Last Year)"
+            };
+            if (periodBadge) periodBadge.innerText = periodNameMap[periodKey] || periodKey;
+
+            let tglHariIni = new Date();
+            let tglAkhir = new Date(tglHariIni);
+            tglAkhir.setDate(tglHariIni.getDate() - 2);
+            let tglPembanding = new Date(tglAkhir);
+            let labelPembanding = "31/12/25";
+            let labelAkhir = `${String(tglAkhir.getDate()).padStart(2, '0')}/${String(tglAkhir.getMonth() + 1).padStart(2, '0')}/${String(tglAkhir.getFullYear()).slice(-2)}`;
+
+            if (periodKey === "DTD_H2") {
+                tglPembanding.setDate(tglAkhir.getDate() - 1);
+                labelPembanding = `${String(tglPembanding.getDate()).padStart(2, '0')}/${String(tglPembanding.getMonth() + 1).padStart(2, '0')}/${String(tglPembanding.getFullYear()).slice(-2)}`;
+            } else if (periodKey === "MTD") {
+                tglPembanding = new Date(tglAkhir.getFullYear(), tglAkhir.getMonth(), 0);
+                labelPembanding = `${String(tglPembanding.getDate()).padStart(2, '0')}/${String(tglPembanding.getMonth() + 1).padStart(2, '0')}/${String(tglPembanding.getFullYear()).slice(-2)}`;
+            } else if (periodKey === "YTD") {
+                labelPembanding = "31/12/25";
+            }
+
+            let col1 = document.getElementById("gl-popup-col-date1");
+            let col2 = document.getElementById("gl-popup-col-date2");
+            let dateRangeEl = document.getElementById("gl-popup-date-range");
+            if (col1) col1.innerText = labelPembanding;
+            if (col2) col2.innerText = labelAkhir;
+            if (dateRangeEl) dateRangeEl.innerText = `${labelPembanding} vs ${labelAkhir}`;
+
+            let parsedRows = [];
+            for (let i = 1; i < glData.length; i++) {
+                let row = glData[i];
+                if (!row || row.length < 14) continue;
+
+                let rowPeriode = String(row[0] || "").trim();
+                let cabang = String(row[3] || "").trim();
+                let produk = String(row[4] || "").trim();
+                let cif = String(row[6] || "").trim();
+                let nama = String(row[7] || "").trim();
+                let segmen = String(row[8] || "").trim();
+
+                if (!nama) continue;
+                if (!matchGainLossPeriod(rowPeriode, periodKey)) continue;
+                if (!matchGainLossOutlet(cabang, fOutlet)) continue;
+                if (fProduk !== "ALL" && produk !== fProduk) continue;
+
+                if (searchQuery) {
+                    let hay = `${cif} ${nama} ${cabang} ${segmen} ${produk}`.toLowerCase();
+                    if (!hay.includes(searchQuery)) continue;
+                }
+
+                let valPembanding = parseNominal(row[11]);
+                let valAkhir = parseNominal(row[12]);
+                let rawDelta = parseNominal(row[13]);
+                let deltaSaldo = (row[13] !== undefined && row[13] !== "") ? rawDelta : (valAkhir - valPembanding);
+
+                let pctChange = 0;
+                if (valPembanding !== 0) {
+                    pctChange = ((valAkhir - valPembanding) / Math.abs(valPembanding)) * 100;
+                } else if (valAkhir > 0) {
+                    pctChange = 100;
+                } else if (valAkhir < 0) {
+                    pctChange = -100;
+                }
+
+                parsedRows.push({
+                    cif, nama, cabang, segmen, produk, valPembanding, valAkhir, deltaSaldo, pctChange
+                });
+            }
+
+            parsedRows.sort((a, b) => {
+                if (sortMode === "GAINER") {
+                    return b.deltaSaldo - a.deltaSaldo;
+                } else {
+                    return a.deltaSaldo - b.deltaSaldo;
+                }
+            });
+
+            let finalRows = parsedRows.slice(0, rankLimit);
+
+            let formatRupiah = (val) => {
+                if (val % 1 !== 0) {
+                    return val.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                return val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            };
+
+            if (summaryBar) {
+                let totalDeltaDisplayed = finalRows.reduce((acc, r) => acc + r.deltaSaldo, 0);
+                let deltaColor = totalDeltaDisplayed >= 0 ? "#16a34a" : "#dc2626";
+                let modeLabel = sortMode === "GAINER" ? "Top Gainer" : "Top Looser";
+                summaryBar.innerHTML = `
+                    <div>Menampilkan <b>${finalRows.length}</b> dari <b>${parsedRows.length}</b> data nasabah (${modeLabel})</div>
+                    <div>Akumulasi Delta Saldo (ditampilkan): <b style="color:${deltaColor};">${formatRupiah(totalDeltaDisplayed)}</b></div>
+                `;
+            }
+
+            let tbodyHtml = "";
+            finalRows.forEach((item, index) => {
+                let diffColor = item.deltaSaldo >= 0 ? "green" : "red";
+                let pctColor = item.pctChange >= 0 ? "green" : "red";
+                let formattedPct = item.pctChange.toFixed(2).replace('.', ',');
+
+                tbodyHtml += `
+                    <tr>
+                        <td><b>${index + 1}</b></td>
+                        <td>${item.cif}</td>
+                        <td><b>${item.nama}</b></td>
+                        <td>${item.cabang}</td>
+                        <td>${item.segmen}</td>
+                        <td>${item.produk}</td>
+                        <td style="text-align:right;">${formatRupiah(item.valPembanding)}</td>
+                        <td style="text-align:right;">${formatRupiah(item.valAkhir)}</td>
+                        <td style="text-align:right;"><b class="${diffColor}">${formatRupiah(item.deltaSaldo)}</b></td>
+                        <td style="text-align:center;"><span class="badge-cell ${pctColor}">${formattedPct}%</span></td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = tbodyHtml || `<tr><td colspan="10" style="text-align:center; padding:24px; color:var(--text-muted);">Tidak ada data Gainer & Looser untuk kombinasi Outlet, Periode, dan Produk yang dipilih. Coba ubah filter <b>Jenis Produk</b> ke <b>Semua Produk</b>.</td></tr>`;
+        }
+
+        function exportExcelGLPopup() {
+            let table = document.getElementById("gl-popup-table");
+            if (!table) {
+                alert("Data tabel belum tersedia!");
+                return;
+            }
+            let periodKey = document.getElementById("gl-popup-periode").value || "DTD_H2";
+            let outletLabel = (document.getElementById("gl-popup-outlet-label").innerText || "Semua_Cabang").replace(/[^a-zA-Z0-9_-]/g, "_");
+            let fileName = `Gainer_Looser_${periodKey}_${outletLabel}.xls`;
+            let htmlTable = table.outerHTML;
+            let blob = new Blob(['\ufeff' + htmlTable], { type: 'application/vnd.ms-excel' });
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
         function renderGainLossDashboard() {
             let glData = RAW.gainloss;
             if (!glData || glData.length < 2) {
@@ -4726,6 +5797,773 @@ let ALL_MANAGED_USERS = [];
                 showLoading(false);
             }
         }
+
+        // ============================================================================
+        // MENU EXECUTIVE SUMMARY (HYBRID: RULE-BASED ANALYTICS + GEMINI AI ADVISOR)
+        // ============================================================================
+        let LAST_EXEC_DIGEST = null;
+
+        function renderExecutiveSummaryFiltersAndDashboard() {
+  const filterArea = document.getElementById("filter-container-area");
+  const contentArea = document.getElementById("content-body-area");
+
+  const D_REAL = RAW.realisasi || [];
+  const D_TARG = RAW.target || [];
+
+  const outletSet = new Set();
+  for (let r = 2; r < D_REAL.length; r++) {
+    const out = String(D_REAL[r][4] || "").trim();
+    if (out) outletSet.add(out);
+  }
+  const outlets = Array.from(outletSet).sort();
+
+  let targOptions = "";
+  if (D_TARG[1]) {
+    for (let c = 2; c < D_TARG[1].length; c++) {
+      const lbl = formatTargetHeader(D_TARG[1][c]);
+      if (lbl && lbl.includes("-")) {
+        targOptions += `<option value="${c}">${lbl}</option>`;
+      }
+    }
+  }
+
+  const validExecDates = getAvailableDateColumns(D_REAL);
+  const dateOptions = validExecDates
+    .map(d => `<option value="${d.idx}">${d.label}</option>`)
+    .join("");
+
+  filterArea.innerHTML = `
+    <div class="filter-group">
+      <label>OUTLET / CABANG</label>
+      <select id="exec-outlet" onchange="renderExecutiveSummaryDashboard()">
+        <option value="ALL">Semua Cabang (Konsolidasi Area)</option>
+        ${outlets.map(o => `<option value="${o}">${o}</option>`).join("")}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>TARGET BULAN</label>
+      <select id="exec-targ-col" onchange="renderExecutiveSummaryDashboard()">
+        ${targOptions}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>POSISI TANGGAL</label>
+      <select id="exec-date-col" onchange="renderExecutiveSummaryDashboard()">
+        ${dateOptions}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>FOKUS ANALISIS AI</label>
+      <select id="exec-ai-focus">
+        <option value="GENERAL">General Executive Briefing</option>
+        <option value="GAP_PIPELINE">Penutupan Gap & Akselerasi Pipeline</option>
+        <option value="RETENSI_DPK">Retensi DPK & Win-Back Nasabah</option>
+        <option value="PROFIT_PMS">Profitabilitas, FBI & Perbaikan PMS</option>
+      </select>
+    </div>
+    <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+      <button onclick="triggerExecutiveAI()" style="height:38px; background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; border:none; padding:0 16px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(15,23,42,0.18); white-space:nowrap;">
+        ✨ Generate AI Narrative
+      </button>
+      <button onclick="copyExecutiveSummaryText()" style="height:38px; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1; padding:0 14px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+        📋 Copy WA
+      </button>
+    </div>
+  `;
+
+  const targSel = document.getElementById("exec-targ-col");
+  const dateSel = document.getElementById("exec-date-col");
+  const targetList = targSel
+    ? Array.from(targSel.options).map(o => ({ idx: parseInt(o.value, 10), val: o.text }))
+    : [];
+  const { chosenDate, chosenTarget } = resolveAutoSelectedDateAndTarget(validExecDates, targetList);
+
+  if (targSel && targSel.options.length > 0) {
+    targSel.value = chosenTarget ? String(chosenTarget.idx) : targSel.options[targSel.options.length - 1].value;
+  }
+  if (dateSel && dateSel.options.length > 0) {
+    dateSel.value = chosenDate ? String(chosenDate.idx) : dateSel.options[dateSel.options.length - 1].value;
+  }
+
+  contentArea.innerHTML = `<div id="exec-summary-root"></div>`;
+  renderExecutiveSummaryDashboard();
+}
+
+function renderExecutiveSummaryDashboard() {
+  const root = document.getElementById("exec-summary-root");
+  if (!root) return;
+
+  const d = buildExecutiveDigest();
+  LAST_EXEC_DIGEST = d;
+  const rb = generateRuleBasedAnalysis(d);
+
+  const fNum = (v) => Number(v || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const badgeAchv = (pct) => {
+    const bg = pct >= 100 ? "#d1fae5" : (pct >= 85 ? "#fef3c7" : "#fee2e2");
+    const col = pct >= 100 ? "#065f46" : (pct >= 85 ? "#92400e" : "#991b1b");
+    return `<span style="background:${bg}; color:${col}; padding:3px 9px; border-radius:999px; font-weight:800; font-size:11.5px; white-space:nowrap;">${pct.toFixed(1)}%</span>`;
+  };
+
+  root.innerHTML = `
+    <div class="exec-kpi-grid">
+      <div class="exec-kpi-card" style="border-top-color:#0f172a;">
+        <div class="exec-kpi-title">SCORE PMS & RANKING</div>
+        <h2 class="exec-kpi-value" style="color:#0f172a;">${fNum(d.pms.score)}</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Peringkat</span><span class="exec-meta-val">${d.pms.rank}</span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">Pilar Kritis (&lt;3,5)</span><span class="exec-meta-val" style="color:#ef4444;">${d.pms.weakPillars.length} Indikator</span></div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card" style="border-top-color:#8b5cf6;">
+        <div class="exec-kpi-title">PROFITABILITAS (PBT / PPOP)</div>
+        <h2 class="exec-kpi-value" style="color:#6d28d9;">Rp ${fNum(d.pnl.PBT?.real || 0)}</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Achv PBT Prop</span><span class="exec-meta-val">${badgeAchv(d.pnl.PBT?.achvProp || 0)}</span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">PPOP / FBI</span><span class="exec-meta-val">${fNum(d.pnl.PPOP?.real || 0)} / ${fNum(d.pnl.FBI?.real || 0)}</span></div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card" style="border-top-color:#0ea5e9;">
+        <div class="exec-kpi-title">POSISI & PROYEKSI DPK</div>
+        <h2 class="exec-kpi-value" style="color:#0369a1;">Rp ${fNum(d.dpk.realM)} M</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Achv / GAP Prop</span><span class="exec-meta-val">${badgeAchv(d.dpk.achvProp)} <span>(${d.dpk.gapPropM >= 0 ? "+" : ""}${fNum(d.dpk.gapPropM)} M)</span></span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">Proyeksi (+Pipe Nett)</span><span class="exec-meta-val">Rp ${fNum(d.dpk.proyM)} M</span></div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card" style="border-top-color:#10b981;">
+        <div class="exec-kpi-title">KREDIT KONSUMER</div>
+        <h2 class="exec-kpi-value" style="color:#047857;">Rp ${fNum(d.konsumer.realM)} M</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Achv / GAP Prop</span><span class="exec-meta-val">${badgeAchv(d.konsumer.achvProp)} <span>(${d.konsumer.gapPropM >= 0 ? "+" : ""}${fNum(d.konsumer.gapPropM)} M)</span></span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">Proyeksi (+Pipe)</span><span class="exec-meta-val">Rp ${fNum(d.konsumer.proyM)} M</span></div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card" style="border-top-color:#f59e0b;">
+        <div class="exec-kpi-title">KREDIT PRODUKTIF</div>
+        <h2 class="exec-kpi-value" style="color:#b45309;">Rp ${fNum(d.produktif.realM)} M</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Achv / GAP Prop</span><span class="exec-meta-val">${badgeAchv(d.produktif.achvProp)} <span>(${d.produktif.gapPropM >= 0 ? "+" : ""}${fNum(d.produktif.gapPropM)} M)</span></span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">Proyeksi (+Pipe)</span><span class="exec-meta-val">Rp ${fNum(d.produktif.proyM)} M</span></div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card" style="border-top-color:#6366f1;">
+        <div class="exec-kpi-title">PRODUKTIVITAS SALES</div>
+        <h2 class="exec-kpi-value" style="color:#4338ca;">${d.sales.avgKpi}%</h2>
+        <div class="exec-kpi-meta">
+          <div class="exec-meta-row"><span class="exec-meta-label">Hit Target (&ge;100%)</span><span class="exec-meta-val">${d.sales.hitTarget} / ${d.sales.total} Sales</span></div>
+          <div class="exec-meta-row"><span class="exec-meta-label">Akumulasi Booking</span><span class="exec-meta-val">Rp ${fNum(d.sales.totalBookingM)} M</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exec-briefing-card">
+      <div class="exec-briefing-header">
+        <div>
+          <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">🧭 Executive Briefing, Insights & Strategy</h3>
+          <span id="exec-engine-badge" style="display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; padding:3px 11px; border-radius:999px; background:#e0f2fe; color:#0369a1;">
+            ⚡ Rule-Based Analytics Engine (Real-Time)
+          </span>
+        </div>
+        <div style="font-size:12.5px; color:#475569; background:#f8fafc; padding:6px 12px; border-radius:8px; border:1px solid #e2e8f0;">
+          Scope: <b>${d.scope}</b> &nbsp;|&nbsp; Posisi: <b>${d.posDateLabel}</b>
+        </div>
+      </div>
+
+      <div id="exec-overview-box" class="exec-overview-callout">
+        ${rb.overview}
+      </div>
+
+      <div class="exec-two-col">
+        <div class="exec-panel">
+          <h4 class="exec-panel-title">🔍 Key Insights Lintas Data</h4>
+          <ul id="exec-insights-list" class="exec-styled-list">
+            ${rb.insights.map(i => `<li>${i}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="exec-panel">
+          <h4 class="exec-panel-title">🎯 Rekomendasi Strategi Taktis</h4>
+          <ul id="exec-strategy-list" class="exec-styled-list strategy">
+            ${rb.strategies.map(s => `<li>${s}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+
+      <div class="exec-checklist-box">
+        <h4 style="margin:0 0 12px 0; font-size:14.5px; font-weight:800; color:#166534;">✅ Priority Action Checklist (Minggu Ini)</h4>
+        <ul id="exec-checklist-list" class="exec-checklist-list">
+          ${rb.checklist.map(c => `<li><input type="checkbox"><span>${c}</span></li>`).join("")}
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-card" style="padding: 20px 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">📊 Matriks Kesiapan Target & Coverage Pipeline</h3>
+        <span style="font-size:12px; color:#64748b;">Perbandingan Realisasi terhadap Target Proporsional & Proyeksi Pipeline Aktif</span>
+      </div>
+      <div class="table-responsive">
+        <table class="exec-matrix-table">
+          <thead>
+            <tr>
+              <th>Pilar Bisnis</th>
+              <th>Realisasi</th>
+              <th>Target Prop</th>
+              <th style="text-align:center;">% Achv Prop</th>
+              <th>GAP Prop</th>
+              <th>Pipeline Aktif</th>
+              <th>Proyeksi Akhir Bulan</th>
+              <th>Status Kesiapan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              { name: "Total DPK", r: d.dpk.realM, tp: d.dpk.tPropM, ac: d.dpk.achvProp, gp: d.dpk.gapPropM, pi: d.dpk.pipeNettM, pr: d.dpk.proyM },
+              { name: "Kredit Konsumer", r: d.konsumer.realM, tp: d.konsumer.tPropM, ac: d.konsumer.achvProp, gp: d.konsumer.gapPropM, pi: d.konsumer.pipeTotalM, pr: d.konsumer.proyM },
+              { name: "Kredit Produktif", r: d.produktif.realM, tp: d.produktif.tPropM, ac: d.produktif.achvProp, gp: d.produktif.gapPropM, pi: d.produktif.pipeTotalM, pr: d.produktif.proyM }
+            ].map(row => {
+              const ready = row.pr >= row.tp;
+              return `
+                <tr>
+                  <td>${row.name}</td>
+                  <td>Rp ${fNum(row.r)} M</td>
+                  <td>Rp ${fNum(row.tp)} M</td>
+                  <td style="text-align:center;">${badgeAchv(row.ac)}</td>
+                  <td style="font-weight:700; color:${row.gp >= 0 ? "#16a34a" : "#ef4444"};">${row.gp >= 0 ? "+" : ""}Rp ${fNum(row.gp)} M</td>
+                  <td>Rp ${fNum(row.pi)} M</td>
+                  <td style="font-weight:800; color:#0f172a;">Rp ${fNum(row.pr)} M</td>
+                  <td><span class="badge-cell ${ready ? "green" : "red"}" style="padding:5px 12px;">${ready ? "ON TRACK (TERTUTUP PIPELINE)" : "BUTUH EXTRA PIPELINE"}</span></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+        async function triggerExecutiveAI() {
+            if (!SESSION_TOKEN) return handleUnauthorized();
+            if (!LAST_EXEC_DIGEST) LAST_EXEC_DIGEST = buildExecutiveDigest();
+
+            const focusMode = document.getElementById("exec-ai-focus")?.value || "GENERAL";
+            showLoading(true);
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "generateExecutiveAI",
+                        token: SESSION_TOKEN,
+                        focusMode: focusMode,
+                        digest: LAST_EXEC_DIGEST
+                    })
+                });
+                const data = await res.json();
+                if (data.status === "unauthorized") return handleUnauthorized();
+
+                if (data.status === "no_api_key") {
+                    alert(data.message);
+                    return;
+                }
+                if (data.status !== "sukses" || !data.aiSummary) {
+                    alert(data.message || "Gagal menghasilkan narasi AI.");
+                    return;
+                }
+
+                const ai = data.aiSummary;
+                const badge = document.getElementById("exec-engine-badge");
+                if (badge) {
+                    badge.style.background = "#ede9fe";
+                    badge.style.color = "#5b21b6";
+                    badge.innerHTML = "✨ Hybrid AI Executive Advisor (Gemini 2.5 Flash)";
+                }
+
+                if (ai.executive_overview) {
+                    document.getElementById("exec-overview-box").innerHTML = ai.executive_overview;
+                }
+                if (Array.isArray(ai.key_insights)) {
+                    document.getElementById("exec-insights-list").innerHTML = ai.key_insights.map(i => `<li style="margin-bottom:7px;">${i}</li>`).join("");
+                }
+                if (Array.isArray(ai.strategic_recommendations)) {
+                    document.getElementById("exec-strategy-list").innerHTML = ai.strategic_recommendations.map(s => `<li style="margin-bottom:7px;">${s}</li>`).join("");
+                }
+                if (Array.isArray(ai.priority_checklist)) {
+                    document.getElementById("exec-checklist-list").innerHTML = ai.priority_checklist.map(c => `<li><input type="checkbox"><span>${c}</span></li>`).join("");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Gagal terhubung ke layanan AI Apps Script.");
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function copyExecutiveSummaryText() {
+            const scope = LAST_EXEC_DIGEST ? LAST_EXEC_DIGEST.scope : "Dashboard";
+            const pos = LAST_EXEC_DIGEST ? LAST_EXEC_DIGEST.posDateLabel : "";
+            const overview = document.getElementById("exec-overview-box")?.innerText || "";
+            const insights = Array.from(document.querySelectorAll("#exec-insights-list li")).map(li => "• " + li.innerText).join("\n");
+            const strategies = Array.from(document.querySelectorAll("#exec-strategy-list li")).map(li => "• " + li.innerText).join("\n");
+            const checklist = Array.from(document.querySelectorAll("#exec-checklist-list li")).map(li => "☑ " + li.innerText).join("\n");
+
+            const text = `*EXECUTIVE SUMMARY — ${scope} (${pos})*\n\n${overview}\n\n*KEY INSIGHTS:*\n${insights}\n\n*REKOMENDASI STRATEGI:*\n${strategies}\n\n*PRIORITY CHECKLIST:*\n${checklist}`;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Ringkasan Executive Summary berhasil disalin ke clipboard!");
+            });
+        }
+	
+
+    
+        function buildExecutiveDigest() {
+            const outletEl = document.getElementById("exec-outlet");
+            const targEl = document.getElementById("exec-targ-col");
+            const dateEl = document.getElementById("exec-date-col");
+
+            const fOutlet = outletEl ? outletEl.value : "ALL";
+            const scopeLabel = (outletEl && outletEl.selectedIndex >= 0) ? outletEl.options[outletEl.selectedIndex].text : "Semua Cabang (Konsolidasi Area)";
+            const sTargIdx = targEl && targEl.value ? parseInt(targEl.value, 10) : -1;
+            const sDateIdx = dateEl && dateEl.value ? parseInt(dateEl.value, 10) : -1;
+            const posDateLabel = (dateEl && dateEl.selectedIndex >= 0) ? dateEl.options[dateEl.selectedIndex].text : "-";
+            const targMonthLabel = (targEl && targEl.selectedIndex >= 0) ? targEl.options[targEl.selectedIndex].text : "";
+
+            const fOutletCode = fOutlet === "ALL" ? "ALL" : String(fOutlet).trim().substring(0, 2);
+
+            const matchOutlet = (rowOutlet) => {
+                if (fOutlet === "ALL") return true;
+                const rOut = String(rowOutlet || "").trim();
+                if (!rOut) return false;
+                if (rOut === fOutlet) return true;
+                return rOut.substring(0, 2) === fOutletCode;
+            };
+
+            // Helper untuk menarik metrik Realisasi & Target (DPK, Konsumer, Produktif)
+            const calcPortfolioMetrics = (D_REAL, D_TARG, prodList, childrenList) => {
+                if (!D_REAL || !D_TARG || D_REAL.length < 3) {
+                    return { realM: 0, tPropM: 0, tFYM: 0, achvProp: 0, gapPropM: 0, mtdM: 0, dtdM: 0 };
+                }
+                const headerReal = D_REAL[1] || [];
+                const colIdx = (sDateIdx !== -1 && sDateIdx < headerReal.length - 1) ? sDateIdx : Math.max(5, headerReal.length - 2);
+                const prevIdx = colIdx > 5 ? colIdx - 1 : colIdx;
+                const des25Idx = headerReal.length - 1;
+
+                let tfyIdx = -1;
+                if (D_TARG[1]) {
+                    for (let c = 2; c < D_TARG[1].length; c++) {
+                        if (formatTargetHeader(D_TARG[1][c]) === "Dec-26") tfyIdx = c;
+                    }
+                }
+                const targetCol = (sTargIdx !== -1) ? sTargIdx : 2;
+
+                let sReal = 0, sPrev = 0, sDes25 = 0, sTprop = 0, sTfy = 0;
+                const targetProducts = childrenList || prodList;
+
+                targetProducts.forEach(pName => {
+                    for (let r = 2; r < D_REAL.length; r++) {
+                        if (String(D_REAL[r][0] || "").trim() === pName && matchOutlet(D_REAL[r][4])) {
+                            sReal += parseFloat(D_REAL[r][colIdx]) || 0;
+                            sPrev += parseFloat(D_REAL[r][prevIdx]) || 0;
+                            sDes25 += parseFloat(D_REAL[r][des25Idx]) || 0;
+                        }
+                    }
+                    sTprop += getTargetVal(D_TARG, pName, fOutlet, targetCol);
+                    sTfy += getTargetVal(D_TARG, pName, fOutlet, tfyIdx);
+                });
+
+                const realM = sReal / 1e9;
+                const tPropM = sTprop / 1e9;
+                const tFYM = sTfy / 1e9;
+                const achvProp = tPropM > 0 ? (realM / tPropM) * 100 : 0;
+                const gapPropM = realM - tPropM;
+                const dtdM = (sReal - sPrev) / 1e9;
+                const ytdM = (sReal - sDes25) / 1e9;
+
+                return { realM, tPropM, tFYM, achvProp, gapPropM, dtdM, ytdM };
+            };
+
+            // 1. DPK & Pipeline DPK
+            const dpkBase = calcPortfolioMetrics(RAW.realisasi, RAW.target, ["Total DPK"], ["Deposito", "Giro", "Tabungan All"]);
+            const tabBase = calcPortfolioMetrics(RAW.realisasi, RAW.target, ["Tabungan All"]);
+            const giroBase = calcPortfolioMetrics(RAW.realisasi, RAW.target, ["Giro"]);
+            const depoBase = calcPortfolioMetrics(RAW.realisasi, RAW.target, ["Deposito"]);
+
+            let dpkCashIn = 0, dpkCashOut = 0;
+            if (RAW.pipeline_dpk && RAW.pipeline_dpk.length > 1) {
+                for (let r = 1; r < RAW.pipeline_dpk.length; r++) {
+                    const row = RAW.pipeline_dpk[r];
+                    if (!row || row.length < 8) continue;
+                    if (!matchOutlet(row[1])) continue;
+                    const cio = String(row[4] || "").trim().toUpperCase();
+                    const prog = parseFloat(row[7]) || 0;
+                    if (cio === "CASH IN") dpkCashIn += prog;
+                    else if (cio === "CASH OUT") dpkCashOut += prog;
+                }
+            }
+            const dpkPipeNettM = (dpkCashIn - dpkCashOut) / 1e9;
+            const dpkProyM = dpkBase.realM + dpkPipeNettM;
+
+            // Helper Pipeline Kredit (Konsumer & Produktif)
+            const calcCreditPipeline = (pipeData, statusColDefault) => {
+                let pipeTotal = 0, pipeReady = 0, pipeCount = 0;
+                if (pipeData && pipeData.length > 1) {
+                    let stCol = statusColDefault;
+                    if (pipeData[0]) {
+                        const det = pipeData[0].findIndex(h => String(h || "").trim().toUpperCase() === "PROGRESS");
+                        if (det !== -1) stCol = det;
+                    }
+                    const activeStatuses = ["AKAD BELUM BOOKING", "PENDING AKAD", "APPROVED", "PROSES APPROVED", "PROSES ANALIS", "COLLECT DATA"];
+                    const readyStatuses = ["AKAD BELUM BOOKING", "PENDING AKAD", "APPROVED"];
+
+                    for (let r = 1; r < pipeData.length; r++) {
+                        const row = pipeData[r];
+                        if (!row || row.length <= stCol) continue;
+                        if (!matchOutlet(row[1])) continue;
+                        const st = String(row[stCol] || "").trim().toUpperCase();
+                        const nom = parseNominal(row[6]);
+                        if (activeStatuses.includes(st)) {
+                            pipeTotal += nom;
+                            pipeCount += 1;
+                            if (readyStatuses.includes(st)) pipeReady += nom;
+                        }
+                    }
+                }
+                return { pipeTotalM: pipeTotal / 1e9, pipeReadyM: pipeReady / 1e9, pipeCount };
+            };
+
+            // 2. Kredit Konsumer
+            const konsBase = calcPortfolioMetrics(RAW.realisasi_kons, RAW.target_kons, ["Total Konsumer"], ["Fleksi", "Griya", "Instan"]);
+            const fleksiBase = calcPortfolioMetrics(RAW.realisasi_kons, RAW.target_kons, ["Fleksi"]);
+            const griyaBase = calcPortfolioMetrics(RAW.realisasi_kons, RAW.target_kons, ["Griya"]);
+            const konsPipe = calcCreditPipeline(RAW.pipeline_konsumer, 11);
+            const konsProyM = konsBase.realM + konsPipe.pipeTotalM;
+
+            // 3. Kredit Produktif
+            const prodBase = calcPortfolioMetrics(RAW.realisasi_prod, RAW.target_prod, ["Total Produktif"], ["KUR", "BWU", "BCM"]);
+            const kurBase = calcPortfolioMetrics(RAW.realisasi_prod, RAW.target_prod, ["KUR"]);
+            const bwuBase = calcPortfolioMetrics(RAW.realisasi_prod, RAW.target_prod, ["BWU"]);
+            const prodPipe = calcCreditPipeline(RAW.pipeline_produktif, 10);
+            const prodProyM = prodBase.realM + prodPipe.pipeTotalM;
+
+            // 4. Score PMS
+            const pmsLabels = [
+                "PPOP Bank Wide", "PPOP", "FBI",
+                "Avg Giro Non SR", "Avg Tabungan Non SR", "Avg CASA All", "Avg Deposito P Non SR",
+                "Avg Kredit Konsumer", "Avg Kredit Produktif", "Kualitas Kredit",
+                "Market Share Tabungan", "Market Share Giro", "SEI",
+                "Akuisisi New CIF Tabungan", "Debitur Baru Segmen Kecil", "Akuisisi Kartu Kredit",
+                "User Aktif Wondr", "CIF Operating Account", "Volume GB & Trade", "Produktivitas Merchant",
+                "Eksekusi Value Chain & POI", "Produktivitas RM & Sales",
+                "Earning per Employee", "People Development"
+            ];
+            let pmsScore = 0, pmsRank = "-", weakPillars = [];
+            if (RAW.pms && RAW.pms.length > 8) {
+                const startCol = 4;
+                let matchedRows = [];
+                for (let r = 8; r < RAW.pms.length; r++) {
+                    const row = RAW.pms[r];
+                    if (!row) continue;
+                    const cName = String(row[1] || "").trim();
+                    const firstVal = parseFloat(row[startCol]);
+                    if (!cName || isNaN(firstVal) || cName.toLowerCase().includes("nama cabang") || cName.toLowerCase().includes("bobot") || cName.toLowerCase().includes("update")) continue;
+                    if (fOutlet === "ALL" || matchOutlet(cName)) {
+                        matchedRows.push(row);
+                    }
+                }
+                if (matchedRows.length === 1) {
+                    const row = matchedRows[0];
+                    pmsScore = parseFloat(row[startCol + 24]) || 0;
+                    pmsRank = isNaN(parseFloat(row[startCol + 25])) ? "-" : "#" + parseFloat(row[startCol + 25]);
+                    for (let i = 0; i < 24; i++) {
+                        const v = parseFloat(row[startCol + i]);
+                        if (!isNaN(v) && v < 3.5) {
+                            weakPillars.push({ name: pmsLabels[i] || `Indikator ${i + 1}`, score: v });
+                        }
+                    }
+                    weakPillars.sort((a, b) => a.score - b.score);
+                } else if (matchedRows.length > 1) {
+                    let sumScore = 0;
+                    const pillarSums = new Array(24).fill(0);
+                    matchedRows.forEach(row => {
+                        sumScore += parseFloat(row[startCol + 24]) || 0;
+                        for (let i = 0; i < 24; i++) {
+                            pillarSums[i] += parseFloat(row[startCol + i]) || 0;
+                        }
+                    });
+                    pmsScore = sumScore / matchedRows.length;
+                    pmsRank = `Avg (${matchedRows.length} Cabang)`;
+                    for (let i = 0; i < 24; i++) {
+                        const avgV = pillarSums[i] / matchedRows.length;
+                        if (avgV < 3.5) {
+                            weakPillars.push({ name: pmsLabels[i] || `Indikator ${i + 1}`, score: avgV });
+                        }
+                    }
+                    weakPillars.sort((a, b) => a.score - b.score);
+                }
+            }
+
+            // 5. Profit and Loss (Sheet FEEBASED)
+            const pnlSummary = {};
+            if (RAW.feebased && RAW.feebased.length > 3) {
+                const monthOrder = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7, aug: 8, agu: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12 };
+                const getMNum = (mStr) => monthOrder[String(mStr || "").split("-")[0].trim().toLowerCase()] || 1;
+                const getMRank = (mStr) => {
+                    const [m, y] = String(mStr || "").split("-");
+                    return ((parseInt(y, 10) || 0) * 100) + getMNum(m);
+                };
+
+                const branchLatest = {};
+                for (let r = 3; r < RAW.feebased.length; r++) {
+                    const row = RAW.feebased[r];
+                    if (!row) continue;
+                    const bStr = formatTargetHeader(row[0]);
+                    const cStr = String(row[1] || "").trim();
+                    if (!bStr || !cStr || cStr.toLowerCase().includes("nama cabang")) continue;
+                    if (!matchOutlet(cStr)) continue;
+                    const rank = getMRank(bStr);
+                    if (!branchLatest[cStr] || rank >= branchLatest[cStr].rank) {
+                        branchLatest[cStr] = { rank, mNum: getMNum(bStr), row };
+                    }
+                }
+                const latestBranches = Object.values(branchLatest);
+                PNL_ITEMS.forEach(item => {
+                    let rSum = 0, tPropSum = 0, tFYSum = 0;
+                    latestBranches.forEach(b => {
+                        const rv = parsePnlNumber(b.row[item.colReal]);
+                        const fyv = parsePnlNumber(b.row[item.colTFY]);
+                        rSum += rv;
+                        tFYSum += fyv;
+                        tPropSum += fyv * (b.mNum / 12);
+                    });
+                    pnlSummary[item.label] = {
+                        real: rSum,
+                        tProp: tPropSum,
+                        tFY: tFYSum,
+                        achvProp: tPropSum !== 0 ? (rSum / tPropSum) * 100 : 0
+                    };
+                });
+            }
+
+            // 6. Produktivitas Sales & Booking
+            let salesTotal = 0, salesHit = 0, sumAvgKpi = 0, lowSalesCount = 0;
+            if (RAW.performance && RAW.performance.length > 1) {
+                const hRow = RAW.performance[0] || [];
+                const mCols = [];
+                const seen = new Set();
+                for (let c = 3; c < hRow.length; c++) {
+                    const mLbl = formatTargetHeader(hRow[c]);
+                    if (mLbl && mLbl.includes("-") && !mLbl.toUpperCase().includes("AVG") && !seen.has(mLbl)) {
+                        seen.add(mLbl);
+                        mCols.push(c);
+                    }
+                }
+                for (let r = 1; r < RAW.performance.length; r++) {
+                    const row = RAW.performance[r];
+                    const sName = String(row[1] || "").trim();
+                    const sOut = String(row[2] || "").trim();
+                    if (!sName || !matchOutlet(sOut)) continue;
+                    const vals = [];
+                    mCols.forEach(ci => {
+                        const v = parsePercentage(row[ci]);
+                        if (typeof v === "number") vals.push(v);
+                    });
+                    const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                    salesTotal++;
+                    sumAvgKpi += avg;
+                    if (avg >= 100) salesHit++;
+                    if (avg < 90) lowSalesCount++;
+                }
+            }
+
+            let totalBooking = 0;
+            if (RAW.booking && RAW.booking.length > 1) {
+                const hBook = RAW.booking[0] || [];
+                for (let r = 1; r < RAW.booking.length; r++) {
+                    const row = RAW.booking[r];
+                    if (!row[1] || !matchOutlet(row[2])) continue;
+                    for (let c = 4; c < hBook.length; c++) {
+                        totalBooking += parseFloat(row[c]) || 0;
+                    }
+                }
+            }
+
+            // 7. Top Looser DPK (untuk konteks risiko kontraksi)
+            const topLoosers = [];
+            if (RAW.gainloss && RAW.gainloss.length > 1) {
+                const glCandidates = [];
+                for (let r = 1; r < RAW.gainloss.length; r++) {
+                    const row = RAW.gainloss[r];
+                    if (!row || row.length < 14) continue;
+                    const per = String(row[0] || "").trim().toLowerCase();
+                    if (!per.includes("month") && !per.includes("mtd") && !per.includes("yesterday")) continue;
+                    if (!matchOutlet(row[3])) continue;
+                    const delta = parseNominal(row[13]);
+                    if (delta < 0) {
+                        glCandidates.push({
+                            nama: String(row[7] || "").trim(),
+                            cabang: String(row[3] || "").trim(),
+                            produk: String(row[4] || "").trim(),
+                            deltaM: delta / 1e9
+                        });
+                    }
+                }
+                glCandidates.sort((a, b) => a.deltaM - b.deltaM);
+                topLoosers.push(...glCandidates.slice(0, 3));
+            }
+
+            return {
+                scope: scopeLabel,
+                outletCode: fOutletCode,
+                posDateLabel,
+                targMonthLabel,
+                pms: { score: pmsScore, rank: pmsRank, weakPillars },
+                pnl: pnlSummary,
+                dpk: {
+                    ...dpkBase,
+                    pipeNettM: dpkPipeNettM,
+                    proyM: dpkProyM,
+                    tabungan: tabBase,
+                    giro: giroBase,
+                    deposito: depoBase
+                },
+                konsumer: {
+                    ...konsBase,
+                    ...konsPipe,
+                    proyM: konsProyM,
+                    fleksi: fleksiBase,
+                    griya: griyaBase
+                },
+                produktif: {
+                    ...prodBase,
+                    ...prodPipe,
+                    proyM: prodProyM,
+                    kur: kurBase,
+                    bwu: bwuBase
+                },
+                sales: {
+                    total: salesTotal,
+                    hitTarget: salesHit,
+                    lowKpi: lowSalesCount,
+                    avgKpi: salesTotal > 0 ? (sumAvgKpi / salesTotal).toFixed(1).replace(".", ",") : "0,0",
+                    totalBookingM: totalBooking / 1e9
+                },
+                topLoosers
+            };
+        }
+
+        function generateRuleBasedAnalysis(d) {
+            const fNum = (v) => Number(v || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const fmtGap = (v) => `${v >= 0 ? "+" : "-"}Rp ${fNum(Math.abs(v))} M`;
+
+            const pbt = d.pnl.PBT || { real: 0, achvProp: 0 };
+            const ppop = d.pnl.PPOP || { real: 0, achvProp: 0 };
+            const fbi = d.pnl.FBI || { real: 0, achvProp: 0 };
+
+            const pillarsOnTrack = [
+                d.dpk.achvProp >= 100 ? "DPK" : null,
+                d.konsumer.achvProp >= 100 ? "Kredit Konsumer" : null,
+                d.produktif.achvProp >= 100 ? "Kredit Produktif" : null
+            ].filter(Boolean);
+
+            const pillarsBehind = [
+                d.dpk.achvProp < 100 ? `DPK (${d.dpk.achvProp.toFixed(1)}%, gap ${fmtGap(d.dpk.gapPropM)})` : null,
+                d.konsumer.achvProp < 100 ? `Konsumer (${d.konsumer.achvProp.toFixed(1)}%, gap ${fmtGap(d.konsumer.gapPropM)})` : null,
+                d.produktif.achvProp < 100 ? `Produktif (${d.produktif.achvProp.toFixed(1)}%, gap ${fmtGap(d.produktif.gapPropM)})` : null
+            ].filter(Boolean);
+
+            const overview = `Pada posisi <b>${d.posDateLabel}</b> untuk <b>${d.scope}</b>, skor komposit PMS tercatat sebesar <b>${fNum(d.pms.score)}</b> (${d.pms.rank}) dengan pencapaian laba sebelum pajak (PBT) sebesar <b>Rp ${fNum(pbt.real)}</b> (${pbt.achvProp.toFixed(1)}% dari target proporsional). ` +
+                (pillarsOnTrack.length > 0
+                    ? `Pilar yang telah melampaui target proporsional adalah <b>${pillarsOnTrack.join(", ")}</b>, `
+                    : `Seluruh pilar volume utama masih memerlukan akselerasi, `) +
+                (pillarsBehind.length > 0
+                    ? `sementara perhatian utama perlu diarahkan pada <b>${pillarsBehind.join("; ")}</b>.`
+                    : `dengan momentum pertumbuhan portofolio yang solid di seluruh lini bisnis.`);
+
+            const insights = [];
+
+            // Insight 1: DPK & CASA
+            insights.push(
+                `<b>Posisi & Struktur DPK:</b> Total DPK berada di <b>Rp ${fNum(d.dpk.realM)} M</b> (${d.dpk.achvProp.toFixed(1)}% T_Props, GAP ${fmtGap(d.dpk.gapPropM)}). ` +
+                `Tabungan tercatat <b>Rp ${fNum(d.dpk.tabungan.realM)} M</b> (${d.dpk.tabungan.achvProp.toFixed(1)}%), Giro <b>Rp ${fNum(d.dpk.giro.realM)} M</b> (${d.dpk.giro.achvProp.toFixed(1)}%), dan Deposito <b>Rp ${fNum(d.dpk.deposito.realM)} M</b> (${d.dpk.deposito.achvProp.toFixed(1)}%). ` +
+                `Nett pipeline DPK sebesar <b>${fmtGap(d.dpk.pipeNettM)}</b> memproyeksikan posisi akhir bulan ke <b>Rp ${fNum(d.dpk.proyM)} M</b>.`
+            );
+
+            // Insight 2: Kredit Konsumer & Coverage Pipeline
+            const konsGapClose = d.konsumer.proyM >= d.konsumer.tPropM
+                ? `cukup untuk menutup gap target proporsional (proyeksi <b>Rp ${fNum(d.konsumer.proyM)} M</b> vs target <b>Rp ${fNum(d.konsumer.tPropM)} M</b>).`
+                : `masih menyisakan defisit <b>Rp ${fNum(d.konsumer.tPropM - d.konsumer.proyM)} M</b> terhadap target proporsional sehingga butuh tambahan prospek baru.`;
+            insights.push(
+                `<b>Kredit Konsumer & Coverage Pipeline:</b> Realisasi Konsumer mencapai <b>Rp ${fNum(d.konsumer.realM)} M</b> (${d.konsumer.achvProp.toFixed(1)}% T_Props), ditopang Fleksi <b>Rp ${fNum(d.konsumer.fleksi.realM)} M</b> dan Griya <b>Rp ${fNum(d.konsumer.griya.realM)} M</b>. ` +
+                `Terdapat pipeline aktif <b>Rp ${fNum(d.konsumer.pipeTotalM)} M</b> (termasuk <b>Rp ${fNum(d.konsumer.pipeReadyM)} M</b> berstatus Approved/Akad) yang ${konsGapClose}`
+            );
+
+            // Insight 3: Kredit Produktif (SBP)
+            const prodGapClose = d.produktif.proyM >= d.produktif.tPropM
+                ? `mampu membawa proyeksi melampaui target ke <b>Rp ${fNum(d.produktif.proyM)} M</b>.`
+                : `memerlukan tambahan pipeline baru sebesar <b>Rp ${fNum(d.produktif.tPropM - d.produktif.proyM)} M</b> agar target proporsional tercapai.`;
+            insights.push(
+                `<b>Kredit Produktif (SBP):</b> Realisasi Produktif sebesar <b>Rp ${fNum(d.produktif.realM)} M</b> (${d.produktif.achvProp.toFixed(1)}% T_Props; KUR <b>Rp ${fNum(d.produktif.kur.realM)} M</b> & BWU <b>Rp ${fNum(d.produktif.bwu.realM)} M</b>). ` +
+                `Pipeline aktif tercatat <b>Rp ${fNum(d.produktif.pipeTotalM)} M</b> (siap cair <b>Rp ${fNum(d.produktif.pipeReadyM)} M</b>) yang ${prodGapClose}`
+            );
+
+            // Insight 4: Profitabilitas, PMS & Sales
+            const weakListText = d.pms.weakPillars.length > 0
+                ? d.pms.weakPillars.slice(0, 3).map(w => `${w.name} (${fNum(w.score)})`).join(", ")
+                : "tidak ada indikator kritis (<3,50)";
+            insights.push(
+                `<b>Profitabilitas, PMS & Produktivitas Sales:</b> PPOP terealisasi <b>Rp ${fNum(ppop.real)}</b> (${ppop.achvProp.toFixed(1)}%) dan FBI <b>Rp ${fNum(fbi.real)}</b> (${fbi.achvProp.toFixed(1)}%). ` +
+                `Dari <b>${d.sales.total}</b> tenaga pemasar, <b>${d.sales.hitTarget}</b> sales telah mencapai KPI &ge;100% (rata-rata <b>${d.sales.avgKpi}%</b>). Indikator PMS prioritas perbaikan: <b>${weakListText}</b>.`
+            );
+
+            // Strategies
+            const strategies = [];
+            if (d.dpk.gapPropM < 0) {
+                const looserNote = d.topLoosers.length > 0
+                    ? ` (prioritaskan win-back pada ${d.topLoosers.map(l => `${l.nama} [${fmtGap(l.deltaM)}]`).join(", ")})`
+                    : "";
+                strategies.push(
+                    `<b>Akselerasi Dana Murah (CASA) & Retensi Nasabah:</b> Tutup gap DPK sebesar <b>Rp ${fNum(Math.abs(d.dpk.gapPropM))} M</b> dengan mengawal konversi pipeline Cash In dan melakukan kunjungan retensi pada nasabah Top Looser${looserNote}.`
+                );
+            } else {
+                strategies.push(
+                    `<b>Optimalisasi Komposisi CASA & Biaya Dana:</b> Pertahankan surplus DPK (<b>${fmtGap(d.dpk.gapPropM)}</b>) dengan menggeser porsi dana mahal ke Tabungan & Giro transaksional untuk menekan Interest Expense.`
+                );
+            }
+
+            strategies.push(
+                `<b>Fast-Track Pencairan Pipeline Siap Akad:</b> Kawal harian penyelesaian berkas pipeline berstatus <i>Approved / Pending Akad / Akad Belum Booking</i> senilai total <b>Rp ${fNum(d.konsumer.pipeReadyM + d.produktif.pipeReadyM)} M</b> (Konsumer Rp ${fNum(d.konsumer.pipeReadyM)} M & Produktif Rp ${fNum(d.produktif.pipeReadyM)} M) agar segera bukukan baki debet bulan ini.`
+            );
+
+            if (d.pms.weakPillars.length > 0) {
+                const topWeak = d.pms.weakPillars.slice(0, 3).map(w => `<b>${w.name}</b> (${fNum(w.score)})`).join(", ");
+                strategies.push(
+                    `<b>Perbaikan Pilar PMS di Bawah Threshold (3,50):</b> Fokuskan eksekusi harian pada ${topWeak} serta dorong transaksi digital (Wondr & Merchant) untuk mendongkrak FBI dan skor komposit PMS.`
+                );
+            } else {
+                strategies.push(
+                    `<b>Konsistensi Eksekusi Value Chain & FBI:</b> Pertahankan seluruh pilar PMS di atas 3,50 dengan memperdalam cross-selling payroll, GB/Trade, dan akuisisi merchant pada debitur eksisting.`
+                );
+            }
+
+            strategies.push(
+                `<b>Coaching Terarah Tenaga Pemasar:</b> Lakukan daily huddle dan joint visit bersama <b>${d.sales.lowKpi}</b> sales yang masih berada di bawah KPI 90% dengan mereplikasi pola closing Top Performer.`
+            );
+
+            // Checklist
+            const checklist = [
+                `Review harian status akad & pencairan pipeline siap booking senilai <b>Rp ${fNum(d.konsumer.pipeReadyM + d.produktif.pipeReadyM)} M</b> bersama tim analis dan operasional.`,
+                `Follow-up langsung minimal 5 nasabah utama di daftar <b>Top Looser DPK</b> untuk mencegah outflow lanjutan dan mengunci komitmen dana masuk.`,
+                `Evaluasi pipeline harian per sales (${d.sales.total - d.sales.hitTarget} sales di bawah 100%) dan pastikan setiap sales memiliki komitmen closing terukur minggu ini.`
+            ];
+
+            return { overview, insights, strategies, checklist };
+        }
+
     </script>
 </body>
 </html>
