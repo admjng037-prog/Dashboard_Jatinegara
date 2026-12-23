@@ -3602,31 +3602,36 @@ function isOutletInHub(outletName, hub) {
                 } 
                 // --- Logika Khusus untuk Dashboard DPK ---
                 else if (CURRENT_MENU === "DPK") {
-                    let parsedDpk = parsePipelineDPKRows(RAW.pipeline_dpk);
-                    if (parsedDpk.rows.length > 0) {
-                        let sOutletCode = sOutlet === "ALL" ? "ALL" : sOutlet.substring(0, 2);
-                        let cashIn = 0;
-                        let cashOut = 0;
+  let sOutletCode = sOutlet === "ALL" ? "ALL" : sOutlet.substring(0, 2);
 
-                        parsedDpk.rows.forEach(item => {
-                            let pOutletCode = item.outlet.substring(0, 2);
-                            if (sOutletCode === "ALL" || sOutletCode === pOutletCode) {
-                                if (item.statusCIO === "CASH IN") {
-                                    cashIn += item.onProgress;
-                                } else if (item.statusCIO === "CASH OUT") {
-                                    cashOut += item.onProgress;
-                                }
-                            }
-                        });
+  const calcDpkNett = (rawArr) => {
+    let parsed = parsePipelineDPKRows(rawArr || []);
+    let cashIn = 0;
+    let cashOut = 0;
+    parsed.rows.forEach(item => {
+      let pOutletCode = String(item.outlet || "").trim().substring(0, 2);
+      if (sOutletCode === "ALL" || sOutletCode === pOutletCode) {
+        if (item.statusCIO === "CASH IN") {
+          cashIn += item.onProgress;
+        } else if (item.statusCIO === "CASH OUT") {
+          cashOut += item.onProgress;
+        }
+      }
+    });
+    return cashIn - cashOut;
+  };
 
-                        // 3. Perhitungan Nett: CASH IN dikurangi CASH OUT
-                        if (prodName === "Tabungan All" || prodName === "Total DPK") {
-                            sPipeline = cashIn - cashOut;
-                        } else if (prodName === "Giro") {
-                            sPipeline = 0; // Set 0 sementara (sumber Giro belum dihubungkan)
-                        }
-                    }
-                }
+  let nettTabungan = calcDpkNett(RAW.pipeline_dpk);
+  let nettGiro = calcDpkNett(RAW.pipeline_dpk_giro);
+
+  if (prodName === "Tabungan All") {
+    sPipeline = nettTabungan;
+  } else if (prodName === "Giro") {
+    sPipeline = nettGiro;
+  } else if (prodName === "Total DPK") {
+    sPipeline = nettTabungan + nettGiro;
+  }
+}
                 
                 // Terapkan nilai Pipeline ke dalam DOM (Kartu)
                 let pId = `pipeline-card-${idx}`;
@@ -4994,214 +4999,255 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
         }
 
         function renderPipelineDPKFilters() {
-            let parsed = parsePipelineDPKRows(RAW.pipeline_dpk);
-            let outlets = new Set();
-            parsed.rows.forEach(item => {
-                if (item.outlet) outlets.add(item.outlet);
-            });
+  let parsedTab = parsePipelineDPKRows(RAW.pipeline_dpk || []);
+  let parsedGiro = parsePipelineDPKRows(RAW.pipeline_dpk_giro || []);
+  let outletMap = new Map();
 
-            const selOutl = document.getElementById("pipeline-dpk-outlet");
-            if (selOutl) {
-                let prevVal = selOutl.value || "ALL";
-                selOutl.options.length = 1; // Reset, sisakan "Semua Outlet"
-                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
-                selOutl.value = Array.from(selOutl.options).some(opt => opt.value === prevVal) ? prevVal : "ALL";
-            }
-            renderPipelineDPKDashboard();
-        }
+  [...parsedTab.rows, ...parsedGiro.rows].forEach(item => {
+    if (!item.outlet) return;
+    let name = String(item.outlet).trim();
+    let code = name.substring(0, 2);
+    let key = /^\d{2}$/.test(code) ? code : name.toUpperCase();
+    // Simpan penulisan nama terpanjang agar tidak duplikat jika ada beda tanda baca (koma vs titik)
+    if (!outletMap.has(key) || name.length > outletMap.get(key).length) {
+      outletMap.set(key, name);
+    }
+  });
+
+  const selOutl = document.getElementById("pipeline-dpk-outlet");
+  if (selOutl) {
+    let prevVal = selOutl.value || "ALL";
+    selOutl.options.length = 1; // Reset, sisakan "Semua Outlet"
+    Array.from(outletMap.values()).sort().forEach(o => selOutl.add(new Option(o, o)));
+    selOutl.value = Array.from(selOutl.options).some(opt => opt.value === prevVal) ? prevVal : "ALL";
+  }
+  renderPipelineDPKDashboard();
+}
 
         function renderPipelineDPKDashboard() {
-            let parsed = parsePipelineDPKRows(RAW.pipeline_dpk);
-            let fOutlet = document.getElementById("pipeline-dpk-outlet").value;
-            let fProduk = document.getElementById("pipeline-dpk-produk").value;
+  let parsedTab = parsePipelineDPKRows(RAW.pipeline_dpk || []);
+  let parsedGiro = parsePipelineDPKRows(RAW.pipeline_dpk_giro || []);
+  let fOutlet = document.getElementById("pipeline-dpk-outlet").value;
+  let fProduk = document.getElementById("pipeline-dpk-produk").value;
 
-            let fmtRpM = (val) => (val < 0 ? "-Rp " : "Rp ") + formatM(val / 1e9);
+  let fmtRpM = (val) => (val < 0 ? "-Rp " : "Rp ") + formatM(val / 1e9);
+  let hasNasabah = parsedTab.hasNasabah || parsedGiro.hasNasabah;
 
-            let tabStats = {
-                totalOnProgress: 0,
-                cashIn: 0,
-                cashOut: 0,
-                countIn: 0,
-                countOut: 0,
-                realisasiIn: 0,
-                realisasiOut: 0,
-                realisasiNett: 0,
-                countTotal: 0
-            };
+  const matchDpkOutlet = (rowOutlet, selectedOutlet) => {
+    if (!selectedOutlet || selectedOutlet === "ALL") return true;
+    let rOut = String(rowOutlet || "").trim();
+    let sOut = String(selectedOutlet || "").trim();
+    if (rOut === sOut) return true;
+    let rCode = rOut.substring(0, 2);
+    let sCode = sOut.substring(0, 2);
+    return /^\d{2}$/.test(rCode) && rCode === sCode;
+  };
 
-            let tableRowsHtml = "";
-            let dataIndex = 1;
+  let tableRowsHtml = "";
+  let dataIndex = 1;
 
-            parsed.rows.forEach(item => {
-                if (fOutlet !== "ALL" && item.outlet !== fOutlet) return;
+  const processProduct = (rows, produkLabel, includeInTable) => {
+    let stats = {
+      totalOnProgress: 0,
+      cashIn: 0,
+      cashOut: 0,
+      countIn: 0,
+      countOut: 0,
+      realisasiIn: 0,
+      realisasiOut: 0,
+      realisasiNett: 0,
+      countTotal: 0
+    };
 
-                tabStats.countTotal++;
-                if (item.statusCIO === "CASH IN") {
-                    tabStats.cashIn += item.onProgress;
-                    tabStats.realisasiIn += item.nominalRealisasi;
-                    tabStats.countIn++;
-                } else if (item.statusCIO === "CASH OUT") {
-                    tabStats.cashOut += item.onProgress;
-                    tabStats.realisasiOut += item.nominalRealisasi;
-                    tabStats.countOut++;
-                }
+    let prodBadgeStyle = produkLabel === "GIRO"
+      ? "background:#e0f2fe; color:#0369a1;"
+      : "background:#d1fae5; color:#065f46;";
 
-                if (fProduk !== "GIRO") {
-                    let nasabahCell = parsed.hasNasabah ? `<td>${escapeHtmlDPK(item.nasabah || "-")}</td>` : "";
-                    tableRowsHtml += `
-                        <tr>
-                            <td>${dataIndex++}</td>
-                            <td>${escapeHtmlDPK(item.outlet)}</td>
-                            ${nasabahCell}
-                            <td><span class="badge-cell ${item.statusCIO === 'CASH IN' ? 'green' : 'red'}">${escapeHtmlDPK(item.statusCIO)}</span></td>
-                            <td>${fmtRpM(item.nominalPipeline)}</td>
-                            <td>${fmtRpM(item.nominalRealisasi)}</td>
-                            <td><b>${fmtRpM(item.onProgress)}</b></td>
-                            <td>${escapeHtmlDPK(item.estimasiTanggal)}</td>
-                            <td>${escapeHtmlDPK(item.kategoriDriver)}</td>
-                        </tr>
-                    `;
-                }
-            });
+    rows.forEach(item => {
+      if (!matchDpkOutlet(item.outlet, fOutlet)) return;
 
-            // Hitung nilai Nett (sesuai baris ringkasan REKAP PIPELINE)
-            tabStats.totalOnProgress = tabStats.cashIn - tabStats.cashOut;
-            tabStats.realisasiNett = tabStats.realisasiIn - tabStats.realisasiOut;
+      stats.countTotal++;
+      if (item.statusCIO === "CASH IN") {
+        stats.cashIn += item.onProgress;
+        stats.realisasiIn += item.nominalRealisasi;
+        stats.countIn++;
+      } else if (item.statusCIO === "CASH OUT") {
+        stats.cashOut += item.onProgress;
+        stats.realisasiOut += item.nominalRealisasi;
+        stats.countOut++;
+      }
 
-            // 1. RENDER KPI CARDS
-            let cardsHtml = "";
-            if (fProduk === "ALL" || fProduk === "TABUNGAN") {
-                cardsHtml += `
-                    <div class="kpi-card" style="border-left-color: var(--success-green);">
-                        <div class="kpi-header">PIPELINE TABUNGAN</div>
-                        <h2 class="kpi-main-val">${fmtRpM(tabStats.totalOnProgress)}</h2>
-                        <div class="kpi-sub-val" style="margin-bottom:10px;">Total Nett (CASH IN - CASH OUT)</div>
-                    </div>
-                `;
-            }
-            if (fProduk === "ALL" || fProduk === "GIRO") {
-                cardsHtml += `
-                    <div class="kpi-card" style="border-left-color: var(--primary-blue);">
-                        <div class="kpi-header">PIPELINE GIRO</div>
-                        <h2 class="kpi-main-val">Rp 0,00 M</h2>
-                        <div class="kpi-sub-val" style="margin-bottom:10px;">Total Kolom On Progress</div>
-                    </div>
-                `;
-            }
-            document.getElementById("pipeline-dpk-cards-row").innerHTML = cardsHtml;
+      if (includeInTable) {
+        let nasabahCell = hasNasabah ? `<td>${escapeHtmlDPK(item.nasabah || "-")}</td>` : "";
+        tableRowsHtml += `
+          <tr>
+            <td>${dataIndex++}</td>
+            <td><span class="badge-cell" style="${prodBadgeStyle}">${produkLabel}</span></td>
+            <td>${escapeHtmlDPK(item.outlet)}</td>
+            ${nasabahCell}
+            <td><span class="badge-cell ${item.statusCIO === 'CASH IN' ? 'green' : 'red'}">${escapeHtmlDPK(item.statusCIO)}</span></td>
+            <td>${fmtRpM(item.nominalPipeline)}</td>
+            <td>${fmtRpM(item.nominalRealisasi)}</td>
+            <td><b>${fmtRpM(item.onProgress)}</b></td>
+            <td>${escapeHtmlDPK(item.estimasiTanggal)}</td>
+            <td>${escapeHtmlDPK(item.kategoriDriver)}</td>
+          </tr>
+        `;
+      }
+    });
 
-            // 2. RENDER PIPELINE AKTIF (PROGRESS BARS)
-            let activeHtml = "";
-            if (fProduk === "ALL" || fProduk === "TABUNGAN") {
-                let maxVal = Math.max(Math.abs(tabStats.cashIn), Math.abs(tabStats.cashOut));
-                let pctIn = maxVal > 0 ? (Math.abs(tabStats.cashIn) / maxVal) * 100 : 0;
-                let pctOut = maxVal > 0 ? (Math.abs(tabStats.cashOut) / maxVal) * 100 : 0;
-                let barInW = tabStats.cashIn !== 0 ? Math.max(5, Math.min(100, pctIn)) : 0;
-                let barOutW = tabStats.cashOut !== 0 ? Math.max(5, Math.min(100, pctOut)) : 0;
+    stats.totalOnProgress = stats.cashIn - stats.cashOut;
+    stats.realisasiNett = stats.realisasiIn - stats.realisasiOut;
+    return stats;
+  };
 
-                activeHtml += `
-                    <div class="section-subtitle">Rincian Pipeline Aktif - Tabungan</div>
-                    <div class="table-card" style="margin-bottom: 25px;">
-                        <div style="padding: 15px 20px; font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border-color);">
-                            Nett On Progress (Cash In - Cash Out) • ${fmtRpM(tabStats.totalOnProgress)}
-                        </div>
-                        <div style="padding: 20px;">
-                            <div style="display:flex; align-items:center; margin-bottom:12px; gap:15px; font-size:13px;">
-                                <div style="width:120px; font-weight:700;">CASH IN</div>
-                                <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
-                                    <div style="width:${barInW}%; background:#10b981; height:100%;"></div>
-                                </div>
-                                <div style="width:40px; text-align:right; font-weight:700;">${tabStats.countIn}</div>
-                                <div style="width:110px; text-align:right; color:var(--text-muted);">${fmtRpM(tabStats.cashIn)}</div>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:15px; font-size:13px;">
-                                <div style="width:120px; font-weight:700;">CASH OUT</div>
-                                <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
-                                    <div style="width:${barOutW}%; background:#ef4444; height:100%;"></div>
-                                </div>
-                                <div style="width:40px; text-align:right; font-weight:700;">${tabStats.countOut}</div>
-                                <div style="width:110px; text-align:right; color:var(--text-muted);">${fmtRpM(tabStats.cashOut)}</div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
+  let tabStats = processProduct(parsedTab.rows, "TABUNGAN", fProduk !== "GIRO");
+  let giroStats = processProduct(parsedGiro.rows, "GIRO", fProduk !== "TABUNGAN");
+  let totalNettAll = tabStats.totalOnProgress + giroStats.totalOnProgress;
 
-            // Animasi Placeholder untuk Giro
-            if (fProduk === "ALL" || fProduk === "GIRO") {
-                activeHtml += `
-                    <div class="section-subtitle">Rincian Pipeline Aktif - Giro</div>
-                    <div class="table-card" style="margin-bottom: 25px;">
-                        <div style="padding: 40px; text-align:center; color:var(--text-muted);">
-                            <div style="font-size: 32px; margin-bottom: 10px; animation: spin 4s linear infinite;">⚙️</div>
-                            <h3 style="color: var(--bg-sidebar); margin-bottom: 5px;">Under Maintenance</h3>
-                            <p style="font-size: 13px;">Data Giro segera tersedia.</p>
-                        </div>
-                    </div>
-                `;
-            }
-            document.getElementById("pipeline-dpk-active-container").innerHTML = activeHtml;
+  // 1. RENDER KPI CARDS
+  let cardsHtml = "";
+  if (fProduk === "ALL" || fProduk === "TABUNGAN") {
+    cardsHtml += `
+      <div class="kpi-card" style="border-left-color: var(--success-green);">
+        <div class="kpi-header">PIPELINE TABUNGAN</div>
+        <h2 class="kpi-main-val">${fmtRpM(tabStats.totalOnProgress)}</h2>
+        <div class="kpi-sub-val" style="margin-bottom:10px;">Total Nett (CASH IN - CASH OUT)</div>
+      </div>
+    `;
+  }
+  if (fProduk === "ALL" || fProduk === "GIRO") {
+    cardsHtml += `
+      <div class="kpi-card" style="border-left-color: var(--primary-blue);">
+        <div class="kpi-header">PIPELINE GIRO</div>
+        <h2 class="kpi-main-val">${fmtRpM(giroStats.totalOnProgress)}</h2>
+        <div class="kpi-sub-val" style="margin-bottom:10px;">Total Nett (CASH IN - CASH OUT)</div>
+      </div>
+    `;
+  }
+  if (fProduk === "ALL") {
+    cardsHtml += `
+      <div class="kpi-card" style="border-left-color: #0f172a; background-color: var(--neutral-bg);">
+        <div class="kpi-header">TOTAL PIPELINE DPK</div>
+        <h2 class="kpi-main-val">${fmtRpM(totalNettAll)}</h2>
+        <div class="kpi-sub-val" style="margin-bottom:10px;">Gabungan Nett Tabungan + Giro</div>
+      </div>
+    `;
+  }
+  document.getElementById("pipeline-dpk-cards-row").innerHTML = cardsHtml;
 
-            // 3. RENDER REALISASI (NETT CASH IN - CASH OUT)
-            let realisasiHtml = "";
-            if (fProduk === "ALL" || fProduk === "TABUNGAN") {
-                let realBarW = tabStats.realisasiNett !== 0 ? 100 : 0;
-                realisasiHtml += `
-                    <div style="display:flex; align-items:center; margin-bottom:12px; gap:15px; font-size:13px;">
-                        <div style="width:120px; font-weight:700;">TABUNGAN</div>
-                        <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
-                            <div style="width:${realBarW}%; background:#0ea5e9; height:100%;"></div>
-                        </div>
-                        <div style="width:110px; text-align:right; font-weight:700;">${fmtRpM(tabStats.realisasiNett)}</div>
-                    </div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:-4px; margin-bottom:12px; padding-left:135px;">
-                        Realisasi IN: ${fmtRpM(tabStats.realisasiIn)} • Realisasi OUT: ${fmtRpM(tabStats.realisasiOut)}
-                    </div>
-                `;
-            }
-            if (fProduk === "ALL" || fProduk === "GIRO") {
-                realisasiHtml += `
-                    <div style="display:flex; align-items:center; margin-bottom:12px; gap:15px; font-size:13px;">
-                        <div style="width:120px; font-weight:700;">GIRO</div>
-                        <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
-                            <div style="width:0%; background:#cbd5e1; height:100%;"></div>
-                        </div>
-                        <div style="width:110px; text-align:right; font-weight:700; color:var(--text-muted);">Rp 0,00 M</div>
-                    </div>
-                `;
-            }
-            document.getElementById("pipeline-dpk-realisasi-bars").innerHTML = realisasiHtml;
-            let totalRealisasiDisplay = fProduk === "GIRO" ? 0 : tabStats.realisasiNett;
-            document.getElementById("pipeline-dpk-realisasi-summary").innerText = `Nett Realisasi Pipeline DPK • ${fmtRpM(totalRealisasiDisplay)}`;
+  // 2. RENDER PIPELINE AKTIF (PROGRESS BARS)
+  const buildActiveSection = (label, stats) => {
+    let maxVal = Math.max(Math.abs(stats.cashIn), Math.abs(stats.cashOut));
+    let barInW = stats.cashIn !== 0 ? Math.max(5, Math.min(100, (Math.abs(stats.cashIn) / maxVal) * 100)) : 0;
+    let barOutW = stats.cashOut !== 0 ? Math.max(5, Math.min(100, (Math.abs(stats.cashOut) / maxVal) * 100)) : 0;
 
-            // 4. RENDER HEADER & TABEL BAWAH
-            let thead = document.getElementById("pipeline-dpk-table-head");
-            if (thead) {
-                let nasabahTh = parsed.hasNasabah ? `<th>NAMA NASABAH</th>` : "";
-                thead.innerHTML = `
-                    <tr>
-                        <th>NO</th>
-                        <th>OUTLET</th>
-                        ${nasabahTh}
-                        <th>CASH IN/OUT</th>
-                        <th>NOMINAL PIPELINE</th>
-                        <th>NOMINAL REALISASI</th>
-                        <th>NETT PIPELINE (ON PROGRESS)</th>
-                        <th>ESTIMASI TANGGAL</th>
-                        <th>KATEGORI DRIVER</th>
-                    </tr>
-                `;
-            }
+    return `
+      <div class="section-subtitle">Rincian Pipeline Aktif - ${label}</div>
+      <div class="table-card" style="margin-bottom: 25px;">
+        <div style="padding: 15px 20px; font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border-color);">
+          Nett On Progress (Cash In - Cash Out) • ${fmtRpM(stats.totalOnProgress)}
+        </div>
+        <div style="padding: 20px;">
+          <div style="display:flex; align-items:center; margin-bottom:12px; gap:15px; font-size:13px;">
+            <div style="width:120px; font-weight:700;">CASH IN</div>
+            <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
+              <div style="width:${barInW}%; background:#10b981; height:100%;"></div>
+            </div>
+            <div style="width:40px; text-align:right; font-weight:700;">${stats.countIn}</div>
+            <div style="width:110px; text-align:right; color:var(--text-muted);">${fmtRpM(stats.cashIn)}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:15px; font-size:13px;">
+            <div style="width:120px; font-weight:700;">CASH OUT</div>
+            <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
+              <div style="width:${barOutW}%; background:#ef4444; height:100%;"></div>
+            </div>
+            <div style="width:40px; text-align:right; font-weight:700;">${stats.countOut}</div>
+            <div style="width:110px; text-align:right; color:var(--text-muted);">${fmtRpM(stats.cashOut)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
 
-            let colCount = parsed.hasNasabah ? 9 : 8;
-            let emptyMsg = fProduk === "GIRO" ? "Data detail Giro belum tersedia." : "Tidak ada data yang sesuai filter.";
-            let shownCount = fProduk === "GIRO" ? 0 : tabStats.countTotal;
+  let activeHtml = "";
+  if (fProduk === "ALL" || fProduk === "TABUNGAN") {
+    activeHtml += buildActiveSection("Tabungan", tabStats);
+  }
+  if (fProduk === "ALL" || fProduk === "GIRO") {
+    activeHtml += buildActiveSection("Giro", giroStats);
+  }
+  document.getElementById("pipeline-dpk-active-container").innerHTML = activeHtml;
 
-            let tbody = document.getElementById("pipeline-dpk-table-body");
-            if (tbody) tbody.innerHTML = tableRowsHtml || `<tr><td colspan="${colCount}" style="text-align:center; padding:15px;">${emptyMsg}</td></tr>`;
-            document.getElementById("pipeline-dpk-table-count").innerText = `${shownCount} baris data ditemukan`;
-            document.getElementById("pipeline-update-date").innerText = "Update Data: " + new Date().toLocaleDateString('id-ID');
-        }
+  // 3. RENDER REALISASI (NETT CASH IN - CASH OUT)
+  let maxReal = Math.max(
+    fProduk !== "GIRO" ? Math.abs(tabStats.realisasiNett) : 0,
+    fProduk !== "TABUNGAN" ? Math.abs(giroStats.realisasiNett) : 0
+  );
+
+  const buildRealisasiRow = (label, stats, barColor) => {
+    let realBarW = (maxReal > 0 && stats.realisasiNett !== 0)
+      ? Math.max(5, Math.min(100, (Math.abs(stats.realisasiNett) / maxReal) * 100))
+      : 0;
+    return `
+      <div style="display:flex; align-items:center; margin-bottom:12px; gap:15px; font-size:13px;">
+        <div style="width:120px; font-weight:700;">${label}</div>
+        <div style="flex:1; background:#f1f5f9; height:22px; border-radius:4px; overflow:hidden;">
+          <div style="width:${realBarW}%; background:${barColor}; height:100%;"></div>
+        </div>
+        <div style="width:110px; text-align:right; font-weight:700;">${fmtRpM(stats.realisasiNett)}</div>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:-4px; margin-bottom:12px; padding-left:135px;">
+        Realisasi IN: ${fmtRpM(stats.realisasiIn)} • Realisasi OUT: ${fmtRpM(stats.realisasiOut)}
+      </div>
+    `;
+  };
+
+  let realisasiHtml = "";
+  if (fProduk === "ALL" || fProduk === "TABUNGAN") {
+    realisasiHtml += buildRealisasiRow("TABUNGAN", tabStats, "#10b981");
+  }
+  if (fProduk === "ALL" || fProduk === "GIRO") {
+    realisasiHtml += buildRealisasiRow("GIRO", giroStats, "#0ea5e9");
+  }
+  document.getElementById("pipeline-dpk-realisasi-bars").innerHTML = realisasiHtml;
+
+  let totalRealisasiDisplay = fProduk === "GIRO"
+    ? giroStats.realisasiNett
+    : (fProduk === "TABUNGAN" ? tabStats.realisasiNett : (tabStats.realisasiNett + giroStats.realisasiNett));
+  document.getElementById("pipeline-dpk-realisasi-summary").innerText =
+    `Nett Realisasi Pipeline DPK • ${fmtRpM(totalRealisasiDisplay)}`;
+
+  // 4. RENDER HEADER & TABEL BAWAH
+  let thead = document.getElementById("pipeline-dpk-table-head");
+  if (thead) {
+    let nasabahTh = hasNasabah ? `<th>NAMA NASABAH</th>` : "";
+    thead.innerHTML = `
+      <tr>
+        <th>NO</th>
+        <th>PRODUK</th>
+        <th>OUTLET</th>
+        ${nasabahTh}
+        <th>CASH IN/OUT</th>
+        <th>NOMINAL PIPELINE</th>
+        <th>NOMINAL REALISASI</th>
+        <th>NETT PIPELINE (ON PROGRESS)</th>
+        <th>ESTIMASI TANGGAL</th>
+        <th>KATEGORI DRIVER</th>
+      </tr>
+    `;
+  }
+
+  let colCount = hasNasabah ? 10 : 9;
+  let shownCount = (fProduk !== "GIRO" ? tabStats.countTotal : 0) + (fProduk !== "TABUNGAN" ? giroStats.countTotal : 0);
+
+  let tbody = document.getElementById("pipeline-dpk-table-body");
+  if (tbody) {
+    tbody.innerHTML = tableRowsHtml || `<tr><td colspan="${colCount}" style="text-align:center; padding:15px;">Tidak ada data yang sesuai filter.</td></tr>`;
+  }
+  document.getElementById("pipeline-dpk-table-count").innerText = `${shownCount} baris data ditemukan`;
+  document.getElementById("pipeline-update-date").innerText = "Update Data: " + new Date().toLocaleDateString('id-ID');
+}
 		
 		// Fungsi pembantu membaca angka (Mendukung segala format desimal/ribuan US & ID)
         function parseNominal(val) {
@@ -6448,7 +6494,7 @@ function renderExecutiveSummaryDashboard() {
                 if (badge) {
                     badge.style.background = "#ede9fe";
                     badge.style.color = "#5b21b6";
-                    badge.innerHTML = "✨ Hybrid AI Executive Advisor (Gemini 2.5 Flash)";
+                    badge.innerHTML = "✨ Hybrid AI Executive Advisor (Gemini 3.5 Flash-Lite)";
                 }
 
                 if (ai.executive_overview) {
@@ -6560,12 +6606,13 @@ function renderExecutiveSummaryDashboard() {
             const depoBase = calcPortfolioMetrics(RAW.realisasi, RAW.target, ["Deposito"]);
 
             let dpkCashIn = 0, dpkCashOut = 0;
-            const parsedDpkSnap = parsePipelineDPKRows(RAW.pipeline_dpk);
-            parsedDpkSnap.rows.forEach(item => {
-                if (!matchOutlet(item.outlet)) return;
-                if (item.statusCIO === "CASH IN") dpkCashIn += item.onProgress;
-                else if (item.statusCIO === "CASH OUT") dpkCashOut += item.onProgress;
-            });
+const parsedDpkTabSnap = parsePipelineDPKRows(RAW.pipeline_dpk || []);
+const parsedDpkGiroSnap = parsePipelineDPKRows(RAW.pipeline_dpk_giro || []);
+[...parsedDpkTabSnap.rows, ...parsedDpkGiroSnap.rows].forEach(item => {
+  if (!matchOutlet(item.outlet)) return;
+  if (item.statusCIO === "CASH IN") dpkCashIn += item.onProgress;
+  else if (item.statusCIO === "CASH OUT") dpkCashOut += item.onProgress;
+});
             const dpkPipeNettM = (dpkCashIn - dpkCashOut) / 1e9;
             const dpkProyM = dpkBase.realM + dpkPipeNettM;
 
