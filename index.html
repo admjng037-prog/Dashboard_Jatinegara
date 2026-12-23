@@ -1816,33 +1816,34 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                     <div class="filter-group">
                         <label>OUTLET</label>
                         <select id="pms-outlet" onchange="renderPMSDashboard()">
-                            <option value="ALL">Pilih Cabang / Wilayah</option>
+                            <option value="ALL">Memuat cabang...</option>
                         </select>
                     </div>
                     <div class="filter-group">
-                        <label>PERIODE UPDATE</label>
-                        <select id="pms-period"><option value="ALL">Data Terbaru (30/09/2026)</option></select>
+                        <label>PERIODE / BULAN</label>
+                        <select id="pms-period" onchange="renderPMSDashboard()">
+                            <option value="">Memuat periode...</option>
+                        </select>
                     </div>
                     <div class="update-data-badge" id="pms-update-date">Berdasarkan data sheet PMS</div>
                     <button class="refresh-btn" onclick="fetchAPI(true)">🔄 Refresh Data</button>
                 `;
 
                 contentArea.innerHTML = `
-                    <!-- KONTAINER KPI CARDS (Disembunyikan jika "Pilih Cabang" adalah ALL) -->
+                    <!-- KONTAINER KPI CARDS -->
                     <div id="pms-kpi-cards" style="display: none;">
-                        <!-- 2 Card Utama dipindah ke atas -->
                         <div class="booking-row" id="pms-bottom-cards" style="margin-bottom: 20px;"></div>
-                        <!-- 9 Card Rincian di bawahnya -->
                         <div class="kpi-grid" id="pms-top-cards" style="margin-bottom: 30px;"></div>
                     </div>
 
-                    <div class="section-subtitle">Matriks Data Skor PMS Cabang</div>
+                    <div class="section-subtitle" id="pms-table-title">Matriks Data Skor PMS Cabang</div>
                     <div class="table-card" style="padding: 10px;">
                         <div class="table-responsive pms-responsive">
                             <table class="kpi-table pms-table" id="pms-table">
                                 <thead id="pms-table-head">
                                     <tr>
                                         <th rowspan="2" class="sticky-col">Nama Cabang</th>
+                                        <th rowspan="2" style="background-color: #334155; color: #fff; min-width: 75px;">Bulan</th>
                                         <th colspan="3" style="background-color: #22c55e; color: #064e3b;">Profitabilitas</th>
                                         <th colspan="4" style="background-color: #f97316; color: #fff;">AVG DPK</th>
                                         <th colspan="2" style="background-color: #eab308; color: #713f12;">KREDIT</th>
@@ -1859,18 +1860,18 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                                         <th>PPOP<br>Bank<br>Wide</th>
                                         <th>PPOP</th>
                                         <th>FBI</th>
-                                        
+
                                         <th>Volume<br>Rata-rata<br>Giro Non<br>SR</th>
                                         <th>Volume<br>Rata-rata<br>Tabungan<br>Non SR</th>
                                         <th>Volume<br>Rata-rata<br>CASA All</th>
                                         <th>Volume<br>Rata-rata<br>Deposito<br>P Non SR</th>
-                                        
+
                                         <th>Volume<br>Rata-rata<br>Kredit<br>Konsumer</th>
                                         <th>Volume<br>Rata-rata<br>Kredit<br>Produktif</th>
-                                        
+
                                         <th>Market<br>Share<br>Tabungan</th>
                                         <th>Market<br>Share<br>Giro</th>
-                                        
+
                                         <th>Akuisisi<br>New CIF<br>Tabungan<br>Berbayar</th>
                                         <th>Debitur<br>Baru<br>Segmen<br>Kecil</th>
                                         <th>Akuisisi<br>NTB &<br>ETB Kartu<br>Kredit</th>
@@ -1878,10 +1879,10 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                                         <th>Jumlah<br>CIF<br>Operatin<br>g Account</th>
                                         <th>Volume<br>GB &<br>Trade</th>
                                         <th>Produktiv<br>itas<br>Merchant</th>
-                                        
+
                                         <th>Eksekusi<br>Value<br>Chain,<br>Ekosiste<br>m, & POI</th>
                                         <th>Produktiv<br>itas RM<br>dan Sales</th>
-                                        
+
                                         <th>Earning<br>per<br>Employee</th>
                                         <th>People<br>Develop<br>ment</th>
                                     </tr>
@@ -2656,129 +2657,365 @@ contentArea.innerHTML = `
             }
         };
 		
-		function renderPMSDashboard() {
-            let pmsData = RAW.pms;
-            
-            if (!pmsData || pmsData.length <= 1) {
-                document.getElementById("pms-table-body").innerHTML = `<tr><td colspan="27" style="text-align:center; padding:20px; color:var(--text-muted);">Data Score PMS belum tersedia dari API. Pastikan App Script sudah di-deploy ke versi terbaru.</td></tr>`;
-                return;
+		function parsePMSNumber(val) {
+            if (val === null || val === undefined || val === "") return NaN;
+            if (typeof val === "number") return val;
+            let s = String(val).trim();
+            if (!s || s === "-" || s.startsWith("#")) return NaN;
+            s = s.replace(/\s+/g, "").replace(",", ".");
+            return parseFloat(s);
+        }
+
+        function parsePMSMonth(val) {
+            if (val === null || val === undefined || val === "") return null;
+            const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const monthNamesId = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const monthMap = {
+                jan: 1, januari: 1, january: 1,
+                feb: 2, februari: 2, february: 2,
+                mar: 3, maret: 3, march: 3,
+                apr: 4, april: 4,
+                may: 5, mei: 5,
+                jun: 6, juni: 6, june: 6,
+                jul: 7, juli: 7, july: 7,
+                aug: 8, agu: 8, agt: 8, agustus: 8, august: 8,
+                sep: 9, sept: 9, september: 9,
+                oct: 10, okt: 10, oktober: 10, october: 10,
+                nov: 11, nop: 11, november: 11,
+                dec: 12, des: 12, desember: 12, december: 12
+            };
+
+            const makeResult = (year, monthNum) => {
+                if (!year || !monthNum || monthNum < 1 || monthNum > 12) return null;
+                if (year < 100) year += 2000;
+                const key = `${year}-${String(monthNum).padStart(2, '0')}`;
+                const label = `${monthNamesShort[monthNum - 1]}-${String(year).slice(-2)}`;
+                const fullLabel = `${monthNamesId[monthNum - 1]} ${year}`;
+                return { key, label, fullLabel };
+            };
+
+            if (val instanceof Date && !isNaN(val.getTime())) {
+                return makeResult(val.getFullYear(), val.getMonth() + 1);
             }
 
-            let selOutlet = document.getElementById("pms-outlet");
+            const s = String(val).trim();
+            if (!s) return null;
 
-            // Mengisi Dropdown Outlet dengan daftar cabang unik (Mulai langsung dari cabang pertama)
-            if (selOutlet && (selOutlet.options.length === 0 || selOutlet.options[0].value === "ALL")) {
-                selOutlet.innerHTML = ""; // Bersihkan opsi "Pilih Cabang / ALL"
-                let outletSet = new Set();
-                for (let r = 8; r < pmsData.length; r++) {
-                    let row = pmsData[r];
-                    if (!row) continue;
-                    let namaCabang = String(row[1] || "").trim();
-                    let checkVal = parseFloat(row[4]); 
-                    if (namaCabang && !isNaN(checkVal) && !namaCabang.toLowerCase().includes("nama cabang") && !namaCabang.toLowerCase().includes("bobot") && !namaCabang.toLowerCase().includes("update")) {
-                        outletSet.add(namaCabang);
-                    }
+            // 1. ISO timestamp dari Google Apps Script (dikonversi ke WIB / Asia/Jakarta)
+            if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+                const d = new Date(s);
+                if (!isNaN(d.getTime())) {
+                    const parts = new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'Asia/Jakarta',
+                        year: 'numeric',
+                        month: 'numeric'
+                    }).formatToParts(d);
+                    const y = parseInt(parts.find(p => p.type === 'year').value, 10);
+                    const m = parseInt(parts.find(p => p.type === 'month').value, 10);
+                    return makeResult(y, m);
                 }
-                Array.from(outletSet).sort().forEach(c => selOutlet.add(new Option(c, c)));
-            }
-            
-            // Ambil value cabang terpilih (otomatis cabang pertama di awal load)
-            let fOutlet = selOutlet ? selOutlet.value : "";
-
-            // Skala Warna Background Tabel
-            function getHeatmapStyle(val) {
-                if (isNaN(val) || val === "") return 'background-color: #f8fafc; color: #cbd5e1;';
-                if (val >= 4.5) return 'background-color: #16a34a; color: #fff;';    
-                if (val >= 3.5) return 'background-color: #86efac; color: #064e3b;'; 
-                if (val >= 2.5) return 'background-color: #fde047; color: #713f12;'; 
-                if (val >= 1.0) return 'background-color: #fb923c; color: #fff;';    
-                return 'background-color: #ef4444; color: #fff;';                    
             }
 
-            // Skala Warna Teks Kartu (Solid untuk latar putih)
-            function getCardFontColor(val) {
-                if (isNaN(val) || val === "") return 'var(--text-muted)';
-                if (val >= 4.5) return '#16a34a'; 
-                if (val >= 3.5) return '#22c55e'; // Hijau
-                if (val >= 2.5) return '#eab308'; // Kuning
-                if (val >= 1.0) return '#f97316'; // Oranye
-                return '#ef4444'; // Merah
+            // 2. Format YYYY-MM atau YYYY-MM-DD
+            let mIso = s.match(/^(\d{4})[\/\-](\d{1,2})(?:[\/\-]\d{1,2})?$/);
+            if (mIso) return makeResult(parseInt(mIso[1], 10), parseInt(mIso[2], 10));
+
+            // 3. Format MM/YYYY atau DD/MM/YYYY
+            let mDmy = s.match(/^(?:\d{1,2}[\/\-])?(\d{1,2})[\/\-](\d{4})$/);
+            if (mDmy) return makeResult(parseInt(mDmy[2], 10), parseInt(mDmy[1], 10));
+
+            // 4. Format teks bulan & tahun: "Sep 26", "Sep-26", "Okt 2026", "September 2026"
+            let mText = s.match(/^([A-Za-z]+)\.?\s*[\-\/]?\s*(\d{2,4})$/);
+            if (mText) {
+                const mNum = monthMap[mText[1].toLowerCase()];
+                const yr = parseInt(mText[2], 10);
+                if (mNum && !isNaN(yr)) return makeResult(yr, mNum);
             }
 
-            let tbodyHtml = "";
-            let dataDitemukan = false;
-            let selectedRowData = null; // Menyimpan data spesifik HANYA untuk KPI Card
-            
-            let nameColIdx = 1; 
-            let startCol = 4;
-            
-            for (let r = 8; r < pmsData.length; r++) {
-                let row = pmsData[r];
-                if (!row) continue;
-                
-                let namaCabang = String(row[nameColIdx] || "").trim();
-                let checkVal = parseFloat(row[startCol]); 
-                
-                if (!namaCabang || isNaN(checkVal) || namaCabang.toLowerCase().includes("nama cabang") || namaCabang.toLowerCase().includes("bobot") || namaCabang.toLowerCase().includes("update")) {
+            // 5. Format tanggal teks lengkap: "30 Sep 26" atau "30-Sep-2026"
+            let mDayText = s.match(/^\d{1,2}[\s\-\/]([A-Za-z]+)\.?[\s\-\/](\d{2,4})$/);
+            if (mDayText) {
+                const mNum = monthMap[mDayText[1].toLowerCase()];
+                const yr = parseInt(mDayText[2], 10);
+                if (mNum && !isNaN(yr)) return makeResult(yr, mNum);
+            }
+
+            return null;
+        }
+
+        function parsePMSRows(pmsData) {
+            if (!Array.isArray(pmsData) || pmsData.length <= 1) {
+                return { rows: [], months: [], outlets: [], nameColIdx: 2, startCol: 5, monthColIdx: 0 };
+            }
+
+            // Deteksi otomatis posisi kolom (default: A=Bulan [0], C=Nama Cabang [2], F=PPOP Bank Wide [5])
+            let headerRowIdx = -1;
+            let nameColIdx = 2;
+            let startCol = 5;
+            let monthColIdx = 0;
+
+            const maxScan = Math.min(10, pmsData.length);
+            for (let r = 0; r < maxScan; r++) {
+                const row = pmsData[r];
+                if (!Array.isArray(row)) continue;
+                const norm = row.map(c => String(c || "").trim().toUpperCase());
+                const nIdx = norm.findIndex(c => c === "NAMA CABANG");
+                const sIdx = norm.findIndex(c => c.includes("PPOP BANK WIDE"));
+                if (nIdx !== -1) {
+                    headerRowIdx = r;
+                    nameColIdx = nIdx;
+                    if (sIdx !== -1) startCol = sIdx;
+                    const mIdx = norm.findIndex((c, idx) => idx < nIdx && (c.includes("BULAN") || c.includes("PERIODE")));
+                    monthColIdx = mIdx !== -1 ? mIdx : 0;
+                    break;
+                }
+            }
+
+            const dataStartRow = headerRowIdx !== -1 ? headerRowIdx + 1 : 8;
+            const rows = [];
+            const monthMap = new Map();
+            let lastValidMonth = null;
+
+            for (let r = dataStartRow; r < pmsData.length; r++) {
+                const row = pmsData[r];
+                if (!Array.isArray(row)) continue;
+
+                const parsedMonth = parsePMSMonth(row[monthColIdx]);
+                if (parsedMonth) lastValidMonth = parsedMonth;
+
+                const namaCabang = String(row[nameColIdx] || "").trim();
+                const namaLower = namaCabang.toLowerCase();
+                const checkVal = parsePMSNumber(row[startCol]);
+
+                if (
+                    !namaCabang ||
+                    isNaN(checkVal) ||
+                    namaLower.includes("nama cabang") ||
+                    namaLower.includes("bobot") ||
+                    namaLower.includes("update")
+                ) {
                     continue;
                 }
 
-                // Tangkap data baris HANYA untuk cabang yang sedang dipilih (untuk mengisi KPI Card)
-                if (namaCabang === fOutlet) {
-                    selectedRowData = row;
+                const monthInfo = parsedMonth || lastValidMonth || { key: "UNKNOWN", label: "-", fullLabel: "Periode Tidak Diketahui" };
+                if (monthInfo.key !== "UNKNOWN" && !monthMap.has(monthInfo.key)) {
+                    monthMap.set(monthInfo.key, monthInfo);
                 }
 
-                dataDitemukan = true;
-                
-                // RENDER TABEL: SELALU TAMPILKAN SEMUA DATA (Tanpa Filter)
-                let rowHtml = `<tr><td class="sticky-col" style="font-weight:700;">${namaCabang}</td>`;
-                let targetColCount = 26; 
-                
-                for (let i = 0; i < targetColCount; i++) {
-                    let colIdx = startCol + i; 
-                    let valRaw = row[colIdx];
-                    let valNum = parseFloat(valRaw);
-                    let valToDisplay = isNaN(valNum) ? 0 : valNum;
+                rows.push({
+                    monthKey: monthInfo.key,
+                    monthLabel: monthInfo.label,
+                    monthFullLabel: monthInfo.fullLabel,
+                    namaCabang,
+                    raw: row,
+                    startCol
+                });
+            }
 
-                    if (i === 24 || i === 25) {
-                         let rankStyle = (i === 25) ? 'font-weight:800; background-color:#f1f5f9; color:#0f172a;' : 'font-weight:700; background-color:#e0f2fe; color:#0369a1;';
-                         let displayStr = isNaN(valNum) ? "-" : (i === 25 ? valNum : valNum.toFixed(2).replace('.', ','));
-                         rowHtml += `<td style="${rankStyle}">${displayStr}</td>`;
+            // Jika kolom A terisi bulan, buang baris tanpa bulan (misal baris bobot/catatan)
+            const finalRows = monthMap.size > 0 ? rows.filter(item => item.monthKey !== "UNKNOWN") : rows;
+            const months = Array.from(monthMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+            const outlets = Array.from(new Set(finalRows.map(item => item.namaCabang))).sort();
+
+            return { rows: finalRows, months, outlets, nameColIdx, startCol, monthColIdx };
+        }
+
+        function renderPMSDashboard() {
+            const pmsData = RAW.pms;
+            const tbodyEl = document.getElementById("pms-table-body");
+            const cardsContainer = document.getElementById("pms-kpi-cards");
+
+            if (!pmsData || pmsData.length <= 1) {
+                if (tbodyEl) {
+                    tbodyEl.innerHTML = `<tr><td colspan="28" style="text-align:center; padding:20px; color:var(--text-muted);">Data Score PMS belum tersedia dari API. Pastikan App Script sudah di-deploy ke versi terbaru.</td></tr>`;
+                }
+                if (cardsContainer) cardsContainer.style.display = "none";
+                return;
+            }
+
+            const { rows, months, outlets } = parsePMSRows(pmsData);
+            const outletOptions = ["TOTAL_AREA_2", ...outlets];
+
+            // 1. Isi dropdown OUTLET (tambahkan TOTAL AREA 2 di paling atas)
+            const selOutlet = document.getElementById("pms-outlet");
+            if (selOutlet) {
+                const prevOutlet = selOutlet.value;
+                const curOpts = Array.from(selOutlet.options).map(o => o.value);
+                const needPopulate = curOpts.length !== outletOptions.length || outletOptions.some((c, i) => curOpts[i] !== c);
+                if (needPopulate) {
+                    selOutlet.innerHTML = "";
+                    selOutlet.add(new Option("TOTAL AREA 2 (Rata-rata)", "TOTAL_AREA_2"));
+                    outlets.forEach(c => selOutlet.add(new Option(c, c)));
+                }
+                if (prevOutlet && outletOptions.includes(prevOutlet)) {
+                    selOutlet.value = prevOutlet;
+                } else {
+                    selOutlet.value = "TOTAL_AREA_2";
+                }
+            }
+            const fOutlet = selOutlet ? selOutlet.value : "TOTAL_AREA_2";
+
+            // 2. Isi dropdown PERIODE / BULAN dari Kolom A (terbaru di atas + opsi Semua Bulan)
+            const selPeriod = document.getElementById("pms-period");
+            const periodsDesc = [...months].reverse();
+            const validPeriodVals = [...periodsDesc.map(m => m.key), "ALL"];
+            let fPeriod = selPeriod ? selPeriod.value : "";
+
+            if (selPeriod) {
+                const curPeriodOpts = Array.from(selPeriod.options).map(o => o.value);
+                const needPeriodPopulate = curPeriodOpts.length !== validPeriodVals.length || validPeriodVals.some((v, i) => curPeriodOpts[i] !== v);
+                if (needPeriodPopulate) {
+                    selPeriod.innerHTML = "";
+                    periodsDesc.forEach(m => selPeriod.add(new Option(m.label, m.key)));
+                    selPeriod.add(new Option("Semua Bulan", "ALL"));
+                    if (fPeriod && validPeriodVals.includes(fPeriod)) {
+                        selPeriod.value = fPeriod;
+                    } else if (periodsDesc.length > 0) {
+                        selPeriod.value = periodsDesc[0].key;
                     } else {
-                         let style = getHeatmapStyle(valToDisplay);
-                         rowHtml += `<td class="heatmap-cell" style="${style}">${valToDisplay.toFixed(2).replace('.', ',')}</td>`;
+                        selPeriod.value = "ALL";
                     }
                 }
-                
-                rowHtml += `</tr>`;
-                tbodyHtml += rowHtml;
+                fPeriod = selPeriod.value;
             }
 
-            if (!dataDitemukan) {
-               tbodyHtml = `<tr><td colspan="27" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data cabang.</td></tr>`;
+            // 3. Perbarui badge periode & judul tabel
+            const badgeEl = document.getElementById("pms-update-date");
+            const tableTitleEl = document.getElementById("pms-table-title");
+            const activeMonthInfo = (fPeriod && fPeriod !== "ALL") ? months.find(m => m.key === fPeriod) : null;
+            if (activeMonthInfo) {
+                if (badgeEl) badgeEl.innerText = `Periode: ${activeMonthInfo.fullLabel}`;
+                if (tableTitleEl) tableTitleEl.innerText = `Matriks Data Skor PMS Cabang (${activeMonthInfo.label})`;
+            } else if (months.length > 0) {
+                if (badgeEl) badgeEl.innerText = `Semua Bulan (${months[0].label} s.d. ${months[months.length - 1].label})`;
+                if (tableTitleEl) tableTitleEl.innerText = "Matriks Data Skor PMS Cabang (Semua Bulan)";
+            } else {
+                if (badgeEl) badgeEl.innerText = "Berdasarkan data sheet PMS";
+                if (tableTitleEl) tableTitleEl.innerText = "Matriks Data Skor PMS Cabang";
             }
-            document.getElementById("pms-table-body").innerHTML = tbodyHtml;
 
-            // ==========================================
-            // RENDER KPI CARDS DI ATAS TABEL
-            // ==========================================
-            let cardsContainer = document.getElementById("pms-kpi-cards");
-            if (selectedRowData) {
+            // 4. Filter baris tabel sesuai bulan terpilih
+            let tableRows = (fPeriod && fPeriod !== "ALL")
+                ? rows.filter(item => item.monthKey === fPeriod)
+                : [...rows];
+
+            tableRows.sort((a, b) => {
+                const cmpMonth = b.monthKey.localeCompare(a.monthKey);
+                return cmpMonth !== 0 ? cmpMonth : a.namaCabang.localeCompare(b.namaCabang);
+            });
+
+            // Hitung rata-rata TOTAL AREA 2 dari baris yang tampil
+            const targetColCount = 26;
+            const areaAvgVals = new Array(targetColCount).fill(NaN);
+            const colSums = new Array(targetColCount).fill(0);
+            const colCounts = new Array(targetColCount).fill(0);
+            const uniqueBranchesCount = new Set(tableRows.map(r => r.namaCabang)).size;
+
+            tableRows.forEach(item => {
+                for (let i = 0; i < targetColCount; i++) {
+                    const v = parsePMSNumber(item.raw[item.startCol + i]);
+                    if (!isNaN(v)) {
+                        colSums[i] += v;
+                        colCounts[i]++;
+                    }
+                }
+            });
+            for (let i = 0; i < targetColCount; i++) {
+                if (colCounts[i] > 0) areaAvgVals[i] = colSums[i] / colCounts[i];
+            }
+
+            // Skala warna heatmap tabel
+            function getHeatmapStyle(val) {
+                if (isNaN(val)) return 'background-color: #f8fafc; color: #94a3b8;';
+                if (val >= 4.5) return 'background-color: #16a34a; color: #fff;';
+                if (val >= 3.5) return 'background-color: #86efac; color: #064e3b;';
+                if (val >= 2.5) return 'background-color: #fde047; color: #713f12;';
+                if (val >= 1.0) return 'background-color: #fb923c; color: #fff;';
+                return 'background-color: #ef4444; color: #fff;';
+            }
+
+            function getCardFontColor(val) {
+                if (isNaN(val)) return 'var(--text-muted)';
+                if (val >= 4.5) return '#16a34a';
+                if (val >= 3.5) return '#22c55e';
+                if (val >= 2.5) return '#eab308';
+                if (val >= 1.0) return '#f97316';
+                return '#ef4444';
+            }
+
+            // 5. Render tabel matriks + baris TOTAL AREA 2 di bagian atas
+            let tbodyHtml = "";
+            if (tableRows.length === 0) {
+                tbodyHtml = `<tr><td colspan="28" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data cabang untuk periode yang dipilih.</td></tr>`;
+            } else {
+                // Baris TOTAL AREA 2
+                const areaPeriodLabel = activeMonthInfo ? activeMonthInfo.label : "ALL";
+                tbodyHtml += `<tr style="border-bottom: 2px solid #0f172a;">
+                    <td class="sticky-col" style="font-weight:900; background-color:#e0f2fe; color:#0f172a; border-left: 4px solid #0284c7;">TOTAL AREA 2</td>
+                    <td style="font-weight:800; background-color:#e0f2fe; color:#0369a1; white-space:nowrap;">${areaPeriodLabel}</td>`;
+                for (let i = 0; i < targetColCount; i++) {
+                    const valNum = areaAvgVals[i];
+                    if (i === 24 || i === 25) {
+                        const displayStr = isNaN(valNum) ? "-" : (i === 25 ? Math.round(valNum) : valNum.toFixed(2).replace('.', ','));
+                        const rankStyle = i === 25
+                            ? 'font-weight:900; background-color:#0f172a; color:#facc15;'
+                            : 'font-weight:900; background-color:#0284c7; color:#ffffff;';
+                        tbodyHtml += `<td style="${rankStyle}">${displayStr}</td>`;
+                    } else {
+                        const style = getHeatmapStyle(valNum);
+                        const displayStr = isNaN(valNum) ? "-" : valNum.toFixed(2).replace('.', ',');
+                        tbodyHtml += `<td class="heatmap-cell" style="${style} font-weight:900;">${displayStr}</td>`;
+                    }
+                }
+                tbodyHtml += `</tr>`;
+
+                // Baris per cabang
+                tableRows.forEach(item => {
+                    const isSelectedBranch = item.namaCabang === fOutlet;
+                    const stickyHighlight = isSelectedBranch ? 'border-left: 4px solid var(--primary-blue); background-color: #f0f9ff;' : '';
+                    let rowHtml = `<tr>
+                        <td class="sticky-col" style="font-weight:700; ${stickyHighlight}">${item.namaCabang}</td>
+                        <td style="font-weight:700; background-color:#f8fafc; color:#334155; white-space:nowrap;">${item.monthLabel}</td>`;
+
+                    for (let i = 0; i < targetColCount; i++) {
+                        const valNum = parsePMSNumber(item.raw[item.startCol + i]);
+                        if (i === 24 || i === 25) {
+                            const rankStyle = (i === 25)
+                                ? 'font-weight:800; background-color:#f1f5f9; color:#0f172a;'
+                                : 'font-weight:700; background-color:#e0f2fe; color:#0369a1;';
+                            const displayStr = isNaN(valNum) ? "-" : (i === 25 ? valNum : valNum.toFixed(2).replace('.', ','));
+                            rowHtml += `<td style="${rankStyle}">${displayStr}</td>`;
+                        } else {
+                            const style = getHeatmapStyle(valNum);
+                            const displayStr = isNaN(valNum) ? "-" : valNum.toFixed(2).replace('.', ',');
+                            rowHtml += `<td class="heatmap-cell" style="${style}">${displayStr}</td>`;
+                        }
+                    }
+
+                    rowHtml += `</tr>`;
+                    tbodyHtml += rowHtml;
+                });
+            }
+            if (tbodyEl) tbodyEl.innerHTML = tbodyHtml;
+
+            // 6. Render KPI Cards (untuk TOTAL AREA 2 atau cabang terpilih)
+            const isAreaSelected = fOutlet === "TOTAL_AREA_2";
+            const branchMatches = isAreaSelected ? [] : tableRows.filter(item => item.namaCabang === fOutlet);
+            const selectedItem = isAreaSelected ? { isArea: true } : (branchMatches.length > 0 ? branchMatches[0] : null);
+
+            if (selectedItem && cardsContainer && tableRows.length > 0) {
                 cardsContainer.style.display = "block";
 
-                let getVal = (idx) => {
-                    let v = parseFloat(selectedRowData[startCol + idx]);
-                    return isNaN(v) ? 0 : v;
+                const getVal = (idx) => isAreaSelected ? areaAvgVals[idx] : parsePMSNumber(selectedItem.raw[selectedItem.startCol + idx]);
+                const getDetailRowHtml = (label, val) => {
+                    const color = getCardFontColor(val);
+                    const text = isNaN(val) ? "-" : val.toFixed(2).replace('.', ',');
+                    return `<div class="detail-row"><span>${label}</span> <span style="color: ${color}; font-weight: 800; font-size: 15px;">${text}</span></div>`;
                 };
 
-                let getDetailRowHtml = (label, val) => {
-                    let color = getCardFontColor(val);
-                    return `<div class="detail-row"><span>${label}</span> <span style="color: ${color}; font-weight: 800; font-size: 15px;">${val.toFixed(2).replace('.', ',')}</span></div>`;
-                };
+                const headStyle = "font-size: 14px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;";
 
-                let headStyle = "font-size: 14px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;";
-                
-                let topCardsHtml = `
+                const topCardsHtml = `
                     <div class="kpi-card" style="border-left-color: #22c55e;">
                         <div class="kpi-header" style="${headStyle}">PROFITABILITAS</div>
                         <div class="kpi-detail-grid" style="background: transparent; border: none; padding: 0;">
@@ -2796,13 +3033,13 @@ contentArea.innerHTML = `
                             ${getDetailRowHtml("Vol Avg Deposito P Non SR", getVal(6))}
                         </div>
                     </div>
-                    <!-- Card Akuisisi dipindah ke sini (Sebelah AVG DPK) -->
                     <div class="kpi-card" style="border-left-color: #6366f1;">
                         <div class="kpi-header" style="${headStyle}">AKUISISI, USER AKTIF, VOL & TRX</div>
                         <div class="kpi-detail-grid" style="background: transparent; border: none; padding: 0;">
                             ${getDetailRowHtml("Akuisisi New CIF Tab Berbayar", getVal(13))}
                             ${getDetailRowHtml("Deb Baru Segmen Kecil", getVal(14))}
                             ${getDetailRowHtml("Akuisisi NTB & ETB Kartu Kredit", getVal(15))}
+                            ${getDetailRowHtml("Jumlah User Aktif Wondr", getVal(16))}
                             ${getDetailRowHtml("Jumlah CIF Operating Acc", getVal(17))}
                             ${getDetailRowHtml("Volume GB & Trade", getVal(18))}
                             ${getDetailRowHtml("Produktivitas Merchant", getVal(19))}
@@ -2851,22 +3088,30 @@ contentArea.innerHTML = `
                 `;
                 document.getElementById("pms-top-cards").innerHTML = topCardsHtml;
 
-                let skorVal = getVal(24);
-                let rankVal = getVal(25);
-                let scoreColor = getCardFontColor(skorVal);
-                
-                let bottomCardsHtml = `
+                const skorVal = getVal(24);
+                const rankVal = getVal(25);
+                const scoreColor = getCardFontColor(skorVal);
+                const skorDisplay = isNaN(skorVal) ? "-" : skorVal.toFixed(2).replace('.', ',');
+                const rankDisplay = isNaN(rankVal)
+                    ? "-"
+                    : (isAreaSelected ? `Avg #${Math.round(rankVal)}` : rankVal);
+                const monthTag = activeMonthInfo
+                    ? ` • ${activeMonthInfo.label}`
+                    : (selectedItem.monthLabel && selectedItem.monthLabel !== "-" ? ` • ${selectedItem.monthLabel}` : "");
+                const titlePrefix = isAreaSelected ? "TOTAL AREA 2 — " : "";
+
+                const bottomCardsHtml = `
                     <div class="kpi-card" style="flex:1; border: none; border-top: 6px solid ${scoreColor}; background: #ffffff; text-align:center; padding: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.08);">
-                        <div class="kpi-header" style="font-size: 15px; color: #64748b; letter-spacing: 1px;">🌟 TOTAL SCORE PMS</div>
-                        <h2 class="kpi-main-val" style="font-size: 48px; color: ${scoreColor}; margin-top: 15px;">${skorVal.toFixed(2).replace('.', ',')}</h2>
+                        <div class="kpi-header" style="font-size: 15px; color: #64748b; letter-spacing: 1px;">🌟 ${titlePrefix}TOTAL SCORE PMS${monthTag}</div>
+                        <h2 class="kpi-main-val" style="font-size: 48px; color: ${scoreColor}; margin-top: 15px;">${skorDisplay}</h2>
+                        ${isAreaSelected ? `<div style="font-size:12px; color:#64748b; margin-top:6px;">Rata-rata dari ${uniqueBranchesCount} cabang</div>` : ""}
                     </div>
                     <div class="kpi-card" style="flex:1; border: none; border-top: 6px solid #facc15; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); text-align:center; padding: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.15);">
-                        <div class="kpi-header" style="font-size: 15px; color: #94a3b8; letter-spacing: 1px;">🏆 RANK WILAYAH</div>
-                        <h2 class="kpi-main-val" style="font-size: 48px; color: #facc15; margin-top: 15px;">${rankVal}</h2>
+                        <div class="kpi-header" style="font-size: 15px; color: #94a3b8; letter-spacing: 1px;">🏆 ${isAreaSelected ? "RATA-RATA RANK WILAYAH" : "RANK WILAYAH"}${monthTag}</div>
+                        <h2 class="kpi-main-val" style="font-size: 48px; color: #facc15; margin-top: 15px;">${rankDisplay}</h2>
                     </div>
                 `;
                 document.getElementById("pms-bottom-cards").innerHTML = bottomCardsHtml;
-
             } else {
                 if (cardsContainer) cardsContainer.style.display = "none";
             }
@@ -6366,7 +6611,7 @@ function renderExecutiveSummaryDashboard() {
             const prodPipe = calcCreditPipeline(RAW.pipeline_produktif, 10);
             const prodProyM = prodBase.realM + prodPipe.pipeTotalM;
 
-            // 4. Score PMS
+            // 4. Score PMS (sinkron dengan parsePMSRows & bulan terbaru di menu Score PMS)
             const pmsLabels = [
                 "PPOP Bank Wide", "PPOP", "FBI",
                 "Avg Giro Non SR", "Avg Tabungan Non SR", "Avg CASA All", "Avg Deposito P Non SR",
@@ -6378,50 +6623,63 @@ function renderExecutiveSummaryDashboard() {
                 "Earning per Employee", "People Development"
             ];
             let pmsScore = 0, pmsRank = "-", weakPillars = [];
-            if (RAW.pms && RAW.pms.length > 8) {
-                const startCol = 4;
-                let matchedRows = [];
-                for (let r = 8; r < RAW.pms.length; r++) {
-                    const row = RAW.pms[r];
-                    if (!row) continue;
-                    const cName = String(row[1] || "").trim();
-                    const firstVal = parseFloat(row[startCol]);
-                    if (!cName || isNaN(firstVal) || cName.toLowerCase().includes("nama cabang") || cName.toLowerCase().includes("bobot") || cName.toLowerCase().includes("update")) continue;
-                    if (fOutlet === "ALL" || matchOutlet(cName)) {
-                        matchedRows.push(row);
-                    }
-                }
+            if (RAW.pms && RAW.pms.length > 1) {
+                const { rows: pmsRows, months: pmsMonths } = parsePMSRows(RAW.pms);
+                // Ambil bulan terbaru yang tersedia di sheet PMS
+                const latestMonthKey = pmsMonths.length > 0 ? pmsMonths[pmsMonths.length - 1].key : null;
+                const latestMonthLabel = pmsMonths.length > 0 ? pmsMonths[pmsMonths.length - 1].label : "";
+
+                let matchedRows = pmsRows.filter(item => {
+                    const monthMatch = !latestMonthKey || item.monthKey === latestMonthKey;
+                    const outletMatch = fOutlet === "ALL" || matchOutlet(item.namaCabang);
+                    return monthMatch && outletMatch;
+                });
+
                 if (matchedRows.length === 1) {
-                    const row = matchedRows[0];
-                    pmsScore = parseFloat(row[startCol + 24]) || 0;
-                    pmsRank = isNaN(parseFloat(row[startCol + 25])) ? "-" : "#" + parseFloat(row[startCol + 25]);
+                    const item = matchedRows[0];
+                    const rawScore = parsePMSNumber(item.raw[item.startCol + 24]);
+                    const rawRank = parsePMSNumber(item.raw[item.startCol + 25]);
+                    pmsScore = isNaN(rawScore) ? 0 : rawScore;
+                    pmsRank = isNaN(rawRank) ? "-" : `#${rawRank}` + (latestMonthLabel ? ` (${latestMonthLabel})` : "");
                     for (let i = 0; i < 24; i++) {
-                        const v = parseFloat(row[startCol + i]);
+                        const v = parsePMSNumber(item.raw[item.startCol + i]);
                         if (!isNaN(v) && v < 3.5) {
                             weakPillars.push({ name: pmsLabels[i] || `Indikator ${i + 1}`, score: v });
                         }
                     }
                     weakPillars.sort((a, b) => a.score - b.score);
                 } else if (matchedRows.length > 1) {
-                    let sumScore = 0;
+                    let sumScore = 0, countScore = 0;
                     const pillarSums = new Array(24).fill(0);
-                    matchedRows.forEach(row => {
-                        sumScore += parseFloat(row[startCol + 24]) || 0;
+                    const pillarCounts = new Array(24).fill(0);
+                    matchedRows.forEach(item => {
+                        const sc = parsePMSNumber(item.raw[item.startCol + 24]);
+                        if (!isNaN(sc)) {
+                            sumScore += sc;
+                            countScore++;
+                        }
                         for (let i = 0; i < 24; i++) {
-                            pillarSums[i] += parseFloat(row[startCol + i]) || 0;
+                            const pv = parsePMSNumber(item.raw[item.startCol + i]);
+                            if (!isNaN(pv)) {
+                                pillarSums[i] += pv;
+                                pillarCounts[i]++;
+                            }
                         }
                     });
-                    pmsScore = sumScore / matchedRows.length;
-                    pmsRank = `Avg (${matchedRows.length} Cabang)`;
+                    pmsScore = countScore > 0 ? sumScore / countScore : 0;
+                    pmsRank = `Area 2 (${matchedRows.length} Cabang${latestMonthLabel ? " • " + latestMonthLabel : ""})`;
                     for (let i = 0; i < 24; i++) {
-                        const avgV = pillarSums[i] / matchedRows.length;
-                        if (avgV < 3.5) {
-                            weakPillars.push({ name: pmsLabels[i] || `Indikator ${i + 1}`, score: avgV });
+                        if (pillarCounts[i] > 0) {
+                            const avgV = pillarSums[i] / pillarCounts[i];
+                            if (avgV < 3.5) {
+                                weakPillars.push({ name: pmsLabels[i] || `Indikator ${i + 1}`, score: avgV });
+                            }
                         }
                     }
                     weakPillars.sort((a, b) => a.score - b.score);
                 }
             }
+            
 
             // 5. Profit and Loss (Sheet FEEBASED)
             const pnlSummary = {};
