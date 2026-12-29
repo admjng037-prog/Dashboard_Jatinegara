@@ -1464,14 +1464,8 @@
                     resetInactivityTimer();
                     await fetchAPI(false);
                 } else {
-    if (res.code === "INACTIVE_RESET_REQUIRED") {
-        switchAuthTab('reset');
-        document.getElementById("reset-user").value = u;
-        showAuthMessage("reset-msg", res.message, false);
-    } else {
-        showAuthMessage("login-error", res.message || "Login gagal!", false);
-    }
-}
+                    showAuthMessage("login-error", res.message || "Login gagal!", false);
+                }
             } catch (e) {
                 console.error(e);
                 showAuthMessage("login-error", "Gagal terhubung ke server autentikasi.", false);
@@ -2563,8 +2557,7 @@ contentArea.innerHTML = `
                         <option value="PENDING">Menunggu Approval Akun</option>
                         <option value="RESET_REQ">Pengajuan Reset Password</option>
                         <option value="APPROVED">Approved (Aktif)</option>
-                        <option value="NONAKTIF">Nonaktif (>14 Hari)</option>
-						<option value="REJECTED">Rejected / Diblokir</option>
+                        <option value="REJECTED">Rejected / Nonaktif</option>
                     </select>
                 </div>
                 <button class="refresh-btn" onclick="loadUserManagementData()">🔄 Refresh Daftar User</button>
@@ -2584,13 +2577,12 @@ contentArea.innerHTML = `
                                     <th>Cabang</th>
                                     <th>Role</th>
                                     <th>Status Akun</th>
-									<th>Login Terakhir</th>
-									<th>Reset Password</th>
-									<th>Aksi Super User</th>
+                                    <th>Reset Password</th>
+                                    <th>Aksi Super User</th>
                                 </tr>
                             </thead>
                             <tbody id="um-table-body">
-                                <tr><td colspan="9" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
+                                <tr><td colspan="8" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -6063,7 +6055,6 @@ let ALL_MANAGED_USERS = [];
                     const pendingReset = ALL_MANAGED_USERS.filter(u => u.hasPendingReset).length;
                     const approvedCount = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "APPROVED").length;
                     const totalNeedAction = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "PENDING" || u.hasPendingReset).length;
-					const nonaktifCount = ALL_MANAGED_USERS.filter(u => String(u.status).toUpperCase() === "NONAKTIF").length;
 
                     // Update badge notifikasi di sidebar
                     const badge = document.getElementById("pending-user-badge");
@@ -6089,10 +6080,6 @@ let ALL_MANAGED_USERS = [];
                             <div class="kpi-header">AKUN AKTIF (APPROVED)</div>
                             <h2 class="kpi-main-val">${approvedCount}</h2>
                         </div>
-						<div class="kpi-card" style="border-left-color: var(--danger-red);">
-							<div class="kpi-header">NONAKTIF (>14 HARI)</div>
-							<h2 class="kpi-main-val">${nonaktifCount}</h2>
-						</div>
                     `;
                     filterUserManagementTable();
                 } else {
@@ -6121,7 +6108,6 @@ let ALL_MANAGED_USERS = [];
                 if (statusFilter === "PENDING") return st === "PENDING";
                 if (statusFilter === "RESET_REQ") return u.hasPendingReset;
                 if (statusFilter === "APPROVED") return st === "APPROVED";
-				if (statusFilter === "NONAKTIF") return st === "NONAKTIF";
                 if (statusFilter === "REJECTED") return st === "REJECTED";
                 return true;
             });
@@ -6130,7 +6116,7 @@ let ALL_MANAGED_USERS = [];
             if (!tbody) return;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
                 return;
             }
 
@@ -6141,7 +6127,6 @@ let ALL_MANAGED_USERS = [];
                 if (st === "APPROVED") statusBadge = `<span class="badge-cell green">APPROVED</span>`;
                 else if (st === "REJECTED") statusBadge = `<span class="badge-cell red">REJECTED</span>`;
                 else if (st === "PENDING") statusBadge = `<span class="badge-cell" style="background:#fef3c7; color:#b45309;">PENDING</span>`;
-				else if (st === "NONAKTIF") statusBadge = `<span class="badge-cell" style="background:#fee2e2; color:#991b1b;">NONAKTIF (14H)</span>`;
 
                 const resetBadge = u.hasPendingReset
                     ? `<span class="badge-cell" style="background:#e0e7ff; color:#3730a3;">Minta Reset PW</span>`
@@ -6165,14 +6150,6 @@ let ALL_MANAGED_USERS = [];
                         actionBtns += `<button class="act-btn act-reject" onclick="handleResetApproval('${safeId}', 'REJECT')">Tolak Reset</button>`;
                     }
                 }
-				let lastActiveHtml = `<span style="color:var(--text-muted); font-size:12px;">-</span>`;
-if (u.lastActive) {
-    const daysColor = u.inactiveDays >= 14 ? '#dc2626' : (u.inactiveDays >= 10 ? '#d97706' : '#475569');
-    lastActiveHtml = `
-        <div style="font-size:12px; font-weight:600; color:#1e293b;">${u.lastActive}</div>
-        <div style="font-size:10.5px; color:${daysColor}; font-weight:700;">${u.inactiveDays} hari lalu</div>
-    `;
-}
 
                 return `
                     <tr>
@@ -6182,7 +6159,6 @@ if (u.lastActive) {
                         <td>${u.cabang}</td>
                         <td><b>${u.role}</b></td>
                         <td>${statusBadge}</td>
-						<td>${lastActiveHtml}</td>
                         <td>${resetBadge}</td>
                         <td>${actionBtns}</td>
                     </tr>
@@ -6516,9 +6492,24 @@ function renderExecutiveSummaryDashboard() {
                 const ai = data.aiSummary;
                 const badge = document.getElementById("exec-engine-badge");
                 if (badge) {
-                    badge.style.background = "#ede9fe";
-                    badge.style.color = "#5b21b6";
-                    badge.innerHTML = "✨ Hybrid AI Executive Advisor (Gemini 3.5 Flash-Lite)";
+                    const modelLabelMap = {
+                        "gemini-helium": "Gemini Helium",
+                        "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite"
+                    };
+                    const modelLabel = modelLabelMap[data.model] || data.model || "Gemini AI";
+                    if (data.usedFallback) {
+                        badge.style.background = "#fef3c7";
+                        badge.style.color = "#92400e";
+                        const reasonSuffix = data.fallbackReason ? " • Fallback " + data.fallbackReason : " • Fallback";
+                        badge.title = "Otomatis beralih ke model cadangan karena model utama mengalami " + (data.fallbackReason || "gangguan sementara") + ".";
+                        badge.textContent = "⚡ Hybrid AI Executive Advisor (" + modelLabel + reasonSuffix + ")";
+                    } else {
+                        badge.style.background = "#ede9fe";
+                        badge.style.color = "#5b21b6";
+                        badge.removeAttribute("title");
+                        const levelSuffix = data.thinkingLevel ? " • " + data.thinkingLevel : "";
+                        badge.textContent = "✨ Hybrid AI Executive Advisor (" + modelLabel + levelSuffix + ")";
+                    }
                 }
 
                 if (ai.executive_overview) {
