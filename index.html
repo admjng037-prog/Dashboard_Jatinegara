@@ -717,6 +717,62 @@
     grid-template-columns: 1fr;
   }
 }
+
+        /* --- TOAST, CONFIRM MODAL, SYNC BADGE & ENHANCEMENTS --- */
+        #confirm-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.65); display: none;
+            justify-content: center; align-items: center; z-index: 10002; padding: 15px;
+        }
+        .confirm-actions { display: flex; gap: 10px; width: 100%; }
+        .confirm-btn-cancel {
+            flex: 1; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+            padding: 10px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px;
+        }
+        .confirm-btn-cancel:hover { background: #e2e8f0; }
+        .confirm-btn-ok {
+            flex: 1; background: var(--primary-blue); color: #fff; border: none;
+            padding: 10px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px;
+        }
+        .confirm-btn-ok:hover { background: #0284c7; }
+        #toast-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 10005;
+            display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 360px;
+        }
+        .toast-item {
+            background: #0f172a; color: #f8fafc; padding: 11px 16px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(15,23,42,0.28);
+            border-left: 4px solid var(--primary-blue); opacity: 0; transform: translateY(10px);
+            transition: opacity 0.22s ease, transform 0.22s ease; pointer-events: auto; line-height: 1.4;
+        }
+        .toast-item.show { opacity: 1; transform: translateY(0); }
+        .toast-item.success { border-left-color: var(--success-green); }
+        .toast-item.error { border-left-color: var(--danger-red); }
+        .toast-item.warning { border-left-color: var(--warning-yellow); }
+        .last-sync-pill {
+            display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700;
+            color: #475569; background: #ffffff; border: 1px solid var(--border-color);
+            padding: 7px 12px; border-radius: 999px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); white-space: nowrap;
+        }
+        .last-sync-pill .sync-dot {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--success-green); display: inline-block;
+        }
+        .login-quick-action {
+            margin-top: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+            padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%;
+        }
+        .login-quick-action:hover { background: #fde68a; }
+        .badge-inactive-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .badge-nonaktif { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+        .exec-reset-ai-btn {
+            background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; padding: 3px 10px;
+            border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; margin-left: 6px;
+        }
+        .exec-reset-ai-btn:hover { background: #e2e8f0; color: #0f172a; }
+        .pdf-export-active .last-sync-pill,
+        .pdf-export-active .exec-reset-ai-btn {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
@@ -825,11 +881,26 @@
     <!-- POP-UP ALERT PENGINGAT TARGET & REALISASI -->
     <div id="alert-overlay" style="display: none;">
         <div class="alert-card">
-            <h3>Perhatian</h3>
-            <p>Jangan Lupa Pilih Target dan Realisasi ya...</p>
+            <h3 id="alert-modal-title">Perhatian</h3>
+            <p id="alert-modal-message">Jangan Lupa Pilih Target dan Realisasi ya...</p>
             <button class="alert-btn" onclick="closeCustomAlert()">OK</button>
         </div>
     </div>
+
+    <!-- POP-UP MODAL KONFIRMASI -->
+    <div id="confirm-overlay" style="display: none;">
+        <div class="alert-card">
+            <h3 id="confirm-modal-title">Konfirmasi</h3>
+            <p id="confirm-modal-message">Apakah Anda yakin?</p>
+            <div class="confirm-actions">
+                <button type="button" class="confirm-btn-cancel" id="confirm-btn-cancel">Batal</button>
+                <button type="button" class="confirm-btn-ok" id="confirm-btn-ok">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container"></div>
 
     <!-- ANIMASI LOADING SAAT MENARIK DATA -->
     <div id="loading-overlay" style="display: none;">
@@ -1052,7 +1123,11 @@
     <div class="main-content" id="dashboard-content">
         <div class="header-wrapper">
             <h1 class="page-title" id="page-title">Executive Summary & Strategy</h1>
-            <div class="action-buttons">
+            <div class="action-buttons" style="align-items: center; flex-wrap: wrap;">
+                <span class="last-sync-pill" id="last-sync-pill" style="display: none;" title="Waktu terakhir data berhasil ditarik dari server">
+                    <span class="sync-dot"></span>
+                    <span id="last-sync-text">Update: -</span>
+                </span>
                 <button class="export-btn" onclick="downloadPDF()">⬇ Download PDF</button>
                 <button class="logout-btn" onclick="logout()">🚪 Logout</button>
             </div>
@@ -1088,6 +1163,154 @@
         
         let globalCalculatedRows = [];
         let globalBookingSalesArray = []; // Variabel global untuk menampung data booking sebelum difilter
+
+        // === KONSTANTA HUB TUNGGAL & STATE PENYEMPURNAAN ===
+        const HUB_CODES = {
+            JATINEGARA: ["00", "04", "07", "09", "14", "15", "62", "64", "65"],
+            KRAMAT_JATI: ["05", "06", "08", "12", "13", "16", "17", "63"]
+        };
+        let LAST_SELECTED_OUTLET = "ALL";
+        let LAST_DATA_SYNC_TIME = null;
+        let AI_NARRATIVE_CACHE = {};
+        let AI_COOLDOWN_UNTIL = 0;
+        let AI_COOLDOWN_TIMER = null;
+        let _confirmResolver = null;
+        let _alertResolver = null;
+
+        function isOutletCodeInHub(outletName, hub) {
+            if (!hub || hub === "ALL") return true;
+            const code = String(outletName || "").trim().substring(0, 2);
+            const list = HUB_CODES[hub];
+            return list ? list.includes(code) : true;
+        }
+
+        function escapeHtml(val) {
+            return String(val === null || val === undefined ? "" : val)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sanitizeAiHtml(html) {
+            const escaped = escapeHtml(html);
+            return escaped
+                .replace(/&lt;(\/?)(b|strong|em|i)&gt;/gi, "<$1$2>")
+                .replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+        }
+
+        function showToast(msg, type = "info", duration = 3500) {
+            const container = document.getElementById("toast-container");
+            if (!container) return;
+            const el = document.createElement("div");
+            el.className = "toast-item " + type;
+            el.textContent = String(msg || "");
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.add("show"));
+            setTimeout(() => {
+                el.classList.remove("show");
+                setTimeout(() => el.remove(), 260);
+            }, duration);
+        }
+
+        function showCustomAlertMsg(msg, title = "Perhatian") {
+            return new Promise(resolve => {
+                const overlay = document.getElementById("alert-overlay");
+                const titleEl = document.getElementById("alert-modal-title");
+                const msgEl = document.getElementById("alert-modal-message");
+                if (!overlay || !msgEl) { resolve(); return; }
+                if (titleEl) titleEl.textContent = title;
+                msgEl.textContent = String(msg || "");
+                _alertResolver = resolve;
+                overlay.style.display = "flex";
+            });
+        }
+
+        function showConfirmModal(msg, title = "Konfirmasi") {
+            return new Promise(resolve => {
+                const overlay = document.getElementById("confirm-overlay");
+                const titleEl = document.getElementById("confirm-modal-title");
+                const msgEl = document.getElementById("confirm-modal-message");
+                const btnOk = document.getElementById("confirm-btn-ok");
+                const btnCancel = document.getElementById("confirm-btn-cancel");
+                if (!overlay || !btnOk || !btnCancel) { resolve(false); return; }
+                if (titleEl) titleEl.textContent = title;
+                if (msgEl) msgEl.textContent = String(msg || "");
+                _confirmResolver = resolve;
+                const finish = (result) => {
+                    overlay.style.display = "none";
+                    btnOk.onclick = null;
+                    btnCancel.onclick = null;
+                    if (_confirmResolver) {
+                        const r = _confirmResolver;
+                        _confirmResolver = null;
+                        r(result);
+                    }
+                };
+                btnOk.onclick = () => finish(true);
+                btnCancel.onclick = () => finish(false);
+                overlay.style.display = "flex";
+            });
+        }
+
+        function rememberOutletSelection(val) {
+            const cleaned = String(val || "ALL").trim();
+            if (!cleaned || cleaned === "TOTAL_AREA_2") {
+                LAST_SELECTED_OUTLET = "ALL";
+                return;
+            }
+            LAST_SELECTED_OUTLET = cleaned;
+        }
+
+        function applyRememberedOutlet(selectEl, allVal = "ALL") {
+            if (!selectEl || !LAST_SELECTED_OUTLET || LAST_SELECTED_OUTLET === "ALL") return false;
+            const opts = Array.from(selectEl.options);
+            const exact = opts.find(o => o.value === LAST_SELECTED_OUTLET);
+            if (exact) {
+                selectEl.value = exact.value;
+                return true;
+            }
+            const targetCode = LAST_SELECTED_OUTLET.substring(0, 2);
+            if (/^\d{2}$/.test(targetCode)) {
+                const byCode = opts.find(o => o.value !== allVal && o.value !== "TOTAL_AREA_2" && String(o.value).trim().substring(0, 2) === targetCode);
+                if (byCode) {
+                    selectEl.value = byCode.value;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function updateLastSyncBadge(fromCache = false) {
+            const pill = document.getElementById("last-sync-pill");
+            const textEl = document.getElementById("last-sync-text");
+            if (!pill || !textEl || !LAST_DATA_SYNC_TIME) return;
+            const hh = String(LAST_DATA_SYNC_TIME.getHours()).padStart(2, "0");
+            const mm = String(LAST_DATA_SYNC_TIME.getMinutes()).padStart(2, "0");
+            const ss = String(LAST_DATA_SYNC_TIME.getSeconds()).padStart(2, "0");
+            textEl.textContent = `Update: ${hh}:${mm}:${ss}` + (fromCache ? " (cache)" : "");
+            pill.style.display = "inline-flex";
+        }
+
+        function getExecCacheKey() {
+            const outlet = document.getElementById("exec-outlet")?.value || "ALL";
+            const targ = document.getElementById("exec-targ-col")?.value || "";
+            const date = document.getElementById("exec-date-col")?.value || "";
+            const focus = document.getElementById("exec-ai-focus")?.value || "GENERAL";
+            return `${outlet}|${targ}|${date}|${focus}`;
+        }
+
+        const OUTLET_SYNC_IDS = [
+            "outlet-select", "pms-outlet", "pipeline-dpk-outlet",
+            "pipeline-outlet", "perf-outlet", "book-outlet",
+            "gl-cabang", "exec-outlet", "pnl-cabang"
+        ];
+        document.addEventListener("change", function(e) {
+            if (e.target && e.target.id && OUTLET_SYNC_IDS.includes(e.target.id)) {
+                rememberOutletSelection(e.target.value);
+            }
+        }, true);
 
         const CONFIG = {
             "EXECUTIVE_SUMMARY": {
@@ -1203,13 +1426,17 @@
         };
 
         function showAlert() {
-            let overlay = document.getElementById("alert-overlay");
-            if(overlay) overlay.style.display = "flex";
+            showCustomAlertMsg("Jangan Lupa Pilih Target dan Realisasi ya...", "Perhatian");
         }
 
         function closeCustomAlert() {
             let overlay = document.getElementById("alert-overlay");
-            if(overlay) overlay.style.display = "none";
+            if (overlay) overlay.style.display = "none";
+            if (_alertResolver) {
+                const r = _alertResolver;
+                _alertResolver = null;
+                r();
+            }
         }
 
         function toggleSection(elementId, btn) {
@@ -1231,7 +1458,7 @@
             content.classList.add('pdf-export-active');
             isPdfExporting = true;
 
-            if (activeChart && activeChart.config.plugins.includes(percentageLabelPlugin)) {
+            if (activeChart && activeChart.config && Array.isArray(activeChart.config.plugins) && activeChart.config.plugins.includes(percentageLabelPlugin) && activeChart.config.data && activeChart.config.data.datasets && activeChart.config.data.datasets[3]) {
                 animAlpha = 1.0;
                 animBounceY = 0;
                 const isAchievedArray = activeChart.config.data.datasets[3].metadata_isAchieved;
@@ -1261,7 +1488,7 @@
                     isPdfExporting = false;
                     if (overlay) overlay.style.display = "none";
                     if (msgText) msgText.innerText = "Sedang Menarik Data, Harap Menunggu...";
-                    alert("Terjadi kesalahan saat mengunduh PDF.");
+                    showToast("Terjadi kesalahan saat mengunduh PDF.", "error");
                 });
             }, 500);
         }
@@ -1355,8 +1582,8 @@
             return await res.json();
         }
 
-        function handleUnauthorized() {
-            alert("Sesi Anda telah habis atau tidak valid. Silakan login kembali.");
+        async function handleUnauthorized() {
+            await showCustomAlertMsg("Sesi Anda telah habis atau tidak valid. Silakan login kembali.", "Sesi Berakhir");
             forceResetToLogin();
         }
 
@@ -1365,8 +1592,17 @@
             USER_ROLE = null;
             USER_INFO = null;
             RAW = null;
+            LAST_SELECTED_OUTLET = "ALL";
+            LAST_DATA_SYNC_TIME = null;
+            AI_NARRATIVE_CACHE = {};
+            if (AI_COOLDOWN_TIMER) { clearInterval(AI_COOLDOWN_TIMER); AI_COOLDOWN_TIMER = null; }
+            AI_COOLDOWN_UNTIL = 0;
             clearTimeout(inactivityTimer);
-            if (flashInterval) clearInterval(flashInterval);
+            if (flashInterval) { clearInterval(flashInterval); flashInterval = null; }
+            const syncPill = document.getElementById("last-sync-pill");
+            if (syncPill) syncPill.style.display = "none";
+            const quickReset = document.getElementById("inactive-reset-quick-btn");
+            if (quickReset) quickReset.remove();
 
             document.getElementById("login-overlay").style.display = "flex";
             document.getElementById("login-user").value = "";
@@ -1376,9 +1612,10 @@
             switchAuthTab('login');
 
             document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
-            document.querySelector('.menu-item').classList.add('active');
+            const execMenuEl = document.querySelector(".menu-item[onclick*=\"'EXECUTIVE_SUMMARY'\"]") || document.querySelector('.menu-item');
+            if (execMenuEl) execMenuEl.classList.add('active');
             CURRENT_MENU = "EXECUTIVE_SUMMARY";
-			document.getElementById('page-title').innerText = CONFIG["EXECUTIVE_SUMMARY"].title;
+            document.getElementById('page-title').innerText = CONFIG["EXECUTIVE_SUMMARY"].title;
             document.getElementById("content-body-area").innerHTML = "";
             document.getElementById("filter-container-area").innerHTML = "";
 
@@ -1388,8 +1625,9 @@
             }
         }
 
-        function logout() {
-            if (confirm("Apakah Anda yakin ingin logout?")) {
+        async function logout() {
+            const ok = await showConfirmModal("Apakah Anda yakin ingin logout?", "Konfirmasi Logout");
+            if (ok) {
                 forceResetToLogin();
             }
         }
@@ -1420,6 +1658,8 @@
             btn.disabled = true;
             btn.innerText = "MEMVERIFIKASI LOKASI & AKUN...";
             document.getElementById("login-error").style.display = "none";
+            const oldQuickBtn = document.getElementById("inactive-reset-quick-btn");
+            if (oldQuickBtn) oldQuickBtn.remove();
 
             try {
                 const meta = await collectClientMeta();
@@ -1465,6 +1705,25 @@
                     await fetchAPI(false);
                 } else {
                     showAuthMessage("login-error", res.message || "Login gagal!", false);
+                    if (res.code === "INACTIVE_RESET_REQUIRED") {
+                        const errEl = document.getElementById("login-error");
+                        if (errEl) {
+                            const quickBtn = document.createElement("button");
+                            quickBtn.type = "button";
+                            quickBtn.id = "inactive-reset-quick-btn";
+                            quickBtn.className = "login-quick-action";
+                            quickBtn.textContent = "Ajukan Reset Password Sekarang →";
+                            quickBtn.onclick = function() {
+                                switchAuthTab("reset");
+                                const resetUserEl = document.getElementById("reset-user");
+                                if (resetUserEl) resetUserEl.value = u;
+                                const resetPassEl = document.getElementById("reset-pass");
+                                if (resetPassEl) resetPassEl.focus();
+                                quickBtn.remove();
+                            };
+                            errEl.insertAdjacentElement("afterend", quickBtn);
+                        }
+                    }
                 }
             } catch (e) {
                 console.error(e);
@@ -1568,8 +1827,9 @@
 
         function resetInactivityTimer() {
             clearTimeout(inactivityTimer);
-            inactivityTimer = setTimeout(() => {
-                alert("Sesi Anda telah habis karena tidak aktif selama 15 menit. Silakan login ulang.");
+            if (!SESSION_TOKEN) return;
+            inactivityTimer = setTimeout(async () => {
+                await showCustomAlertMsg("Sesi Anda telah habis karena tidak aktif selama 15 menit. Silakan login ulang.", "Sesi Berakhir");
                 forceResetToLogin();
             }, 15 * 60 * 1000);
         }
@@ -1592,7 +1852,11 @@
             renderData();
 
             if (CONFIG[menuName].type === "standard") {
-                showAlert();
+                const targVal = document.getElementById("target-date-select")?.value;
+                const dateVal = document.getElementById("date-select")?.value;
+                if (!targVal || !dateVal) {
+                    showAlert();
+                }
             }
         }
 
@@ -1731,7 +1995,11 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                 const res = await fetch(API_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: "getData", token: SESSION_TOKEN })
+                    body: JSON.stringify({
+                        action: "getData",
+                        token: SESSION_TOKEN,
+                        forceRefresh: Boolean(isManualRefresh)
+                    })
                 });
                 const data = await res.json();
                 if (data.status === "unauthorized") {
@@ -1740,17 +2008,25 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                 }
                 RAW = data;
                 if (RAW.status === "sukses") {
+                    LAST_DATA_SYNC_TIME = new Date();
+                    updateLastSyncBadge(Boolean(RAW.fromCache));
+                    if (isManualRefresh) AI_NARRATIVE_CACHE = {};
+                    resetInactivityTimer();
                     renderData();
-                    if (isManualRefresh) alert("Data berhasil diperbarui!");
+                    if (isManualRefresh) showToast("Data berhasil diperbarui!", "success");
                     if (CONFIG[CURRENT_MENU].type === "standard") {
-                        showAlert();
+                        const targVal = document.getElementById("target-date-select")?.value;
+                        const dateVal = document.getElementById("date-select")?.value;
+                        if (!targVal || !dateVal) {
+                            showAlert();
+                        }
                     }
                 } else {
-                    alert(RAW.message || "Gagal memuat data.");
+                    showToast(RAW.message || "Gagal memuat data.", "error");
                 }
             } catch (e) {
                 console.error("Gagal mengambil data API", e);
-                alert("Gagal mengambil data dari server.");
+                showToast("Gagal mengambil data dari server.", "error");
             } finally {
                 showLoading(false);
             }
@@ -1803,7 +2079,7 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                 contentArea.innerHTML = `
                     <div class="kpi-grid" id="kpi-container"></div>
                     <div class="chart-card">
-                        <div class="chart-header">Pencapaian Target Propotional per Produk</div>
+                        <div class="chart-header">Pencapaian Target Proporsional per Produk</div>
                         <div class="chart-container"><canvas id="mainChart"></canvas></div>
                     </div>
                 `;
@@ -2557,6 +2833,7 @@ contentArea.innerHTML = `
                         <option value="PENDING">Menunggu Approval Akun</option>
                         <option value="RESET_REQ">Pengajuan Reset Password</option>
                         <option value="APPROVED">Approved (Aktif)</option>
+                        <option value="NONAKTIF">Nonaktif (&gt;14 Hari)</option>
                         <option value="REJECTED">Rejected / Nonaktif</option>
                     </select>
                 </div>
@@ -2577,12 +2854,13 @@ contentArea.innerHTML = `
                                     <th>Cabang</th>
                                     <th>Role</th>
                                     <th>Status Akun</th>
+                                    <th>Terakhir Aktif</th>
                                     <th>Reset Password</th>
                                     <th>Aksi Super User</th>
                                 </tr>
                             </thead>
                             <tbody id="um-table-body">
-                                <tr><td colspan="8" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
+                                <tr><td colspan="9" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2849,7 +3127,7 @@ contentArea.innerHTML = `
                 }
                 if (prevOutlet && outletOptions.includes(prevOutlet)) {
                     selOutlet.value = prevOutlet;
-                } else {
+                } else if (!applyRememberedOutlet(selOutlet, "TOTAL_AREA_2")) {
                     selOutlet.value = "TOTAL_AREA_2";
                 }
             }
@@ -3165,7 +3443,10 @@ contentArea.innerHTML = `
                 if(selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
                 if(chosenTarget) selTarg.value = String(chosenTarget.idx);
             }
-            if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+            if(selOutl && selOutl.options.length === 1) {
+                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+                applyRememberedOutlet(selOutl, "ALL");
+            }
 
             renderDpkDetailDashboard();
         }
@@ -3414,21 +3695,14 @@ contentArea.innerHTML = `
             
             let sHub = hubEl.value;
             let currentSelectedOutlet = selOutl.value;
-            
-            const hubJatinegaraCodes = ["00", "04", "07", "09", "14", "15", "62", "64", "65"];
-            const hubKramatJatiCodes = ["05", "06", "08", "12", "13", "16", "17", "63"];
-            
+
             let D_REAL = CURRENT_MENU === "DPK" ? RAW.realisasi : (CURRENT_MENU === "KONSUMER" ? RAW.realisasi_kons : RAW.realisasi_prod);
             let outlets = new Set();
             for(let r = 2; r < D_REAL.length; r++) { if(D_REAL[r][4]) outlets.add(D_REAL[r][4]); }
             
             selOutl.innerHTML = '<option value="ALL">Semua Cabang</option>';
             Array.from(outlets).sort().forEach(o => {
-                let code = String(o).trim().substring(0, 2);
-                let hubMatch = true;
-                if(sHub === "JATINEGARA") hubMatch = hubJatinegaraCodes.includes(code);
-                if(sHub === "KRAMAT_JATI") hubMatch = hubKramatJatiCodes.includes(code);
-                if(hubMatch) selOutl.add(new Option(o, o));
+                if (isOutletCodeInHub(o, sHub)) selOutl.add(new Option(o, o));
             });
             
             // Pertahankan cabang yang sebelumnya dipilih jika masih ada di list
@@ -3482,7 +3756,10 @@ contentArea.innerHTML = `
                 if(selTarg.options.length === 0) targets.forEach(t => selTarg.add(new Option(t.val, t.idx)));
                 if(chosenTarget) selTarg.value = String(chosenTarget.idx);
             }
-            if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+            if(selOutl && selOutl.options.length === 1) {
+                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+                applyRememberedOutlet(selOutl, "ALL");
+            }
 
             renderStandardDashboard();
         }
@@ -3503,15 +3780,9 @@ contentArea.innerHTML = `
 const hubEl = document.getElementById("hub-select");
 const sHub = hubEl ? hubEl.value : "ALL";
 
-// 2. Fungsi Bantu validasi Outlet di dalam HUB yang dipilih
-const hubJatinegaraCodes = ["00", "04", "07", "09", "14", "15", "62", "64", "65"];
-const hubKramatJatiCodes = ["05", "06", "08", "12", "13", "16", "17", "63"];
+// 2. Fungsi Bantu validasi Outlet di dalam HUB yang dipilih (menggunakan konstanta global HUB_CODES)
 function isOutletInHub(outletName, hub) {
-     if(hub === "ALL") return true;
-     let code = String(outletName).trim().substring(0, 2);
-     if(hub === "JATINEGARA") return hubJatinegaraCodes.includes(code);
-     if(hub === "KRAMAT_JATI") return hubKramatJatiCodes.includes(code);
-     return true;
+     return isOutletCodeInHub(outletName, hub);
 }
             const sDateIdx = parseInt(document.getElementById("date-select").value);
             const sTargIdx = parseInt(document.getElementById("target-date-select").value);
@@ -3751,24 +4022,24 @@ function isOutletInHub(outletName, hub) {
             let fadingOut = true;
             
             flashInterval = setInterval(() => {
-                if (isPdfExporting) return;
+                if (isPdfExporting || document.hidden || !activeChart || !activeChart.data || !activeChart.data.datasets || !activeChart.data.datasets[3]) return;
                 
                 if (fadingOut) {
-                    animAlpha -= 0.03; 
-                    if (animAlpha <= 0.6) fadingOut = false; 
+                    animAlpha -= 0.075; 
+                    if (animAlpha <= 0.6) { animAlpha = 0.6; fadingOut = false; }
                 } else {
-                    animAlpha += 0.03;
-                    if (animAlpha >= 1.0) fadingOut = true;  
+                    animAlpha += 0.075;
+                    if (animAlpha >= 1.0) { animAlpha = 1.0; fadingOut = true; }
                 }
 
-                animTime += 0.15; 
+                animTime += 0.375; 
                 animBounceY = Math.sin(animTime) * 3; 
 
                 activeChart.data.datasets[3].backgroundColor = isAchievedArray.map(isAchieved => {
                     return isAchieved ? `rgba(${greenRGB}, ${animAlpha})` : `rgba(${redRGB}, ${animAlpha})`;
                 });
                 activeChart.update('none'); 
-            }, 40);
+            }, 100);
         }
 
         function renderPerformanceFiltersAndDashboard() {
@@ -3797,7 +4068,10 @@ function isOutletInHub(outletName, hub) {
             const selType = document.getElementById("perf-typesales");
             const selPeriod = document.getElementById("perf-period");
 
-            if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+            if(selOutl && selOutl.options.length === 1) {
+                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+                applyRememberedOutlet(selOutl, "ALL");
+            }
             if(selType && selType.options.length === 1) Array.from(typeSales).sort().forEach(t => selType.add(new Option(t, t)));
             if(selPeriod && selPeriod.options.length === 1) periods.forEach(p => selPeriod.add(new Option(p.val, p.idx)));
 
@@ -4021,18 +4295,10 @@ function isOutletInHub(outletName, hub) {
             if(!colIdx || colIdx === -1) return 0;
             let sum = 0, safeP = String(produk).trim(), safeO = String(outlet).trim();
             
-            const hubJatinegaraCodes = ["00", "04", "07", "09", "14", "15", "62", "64", "65"];
-            const hubKramatJatiCodes = ["05", "06", "08", "12", "13", "16", "17", "63"];
-
             for(let r = 2; r < dataTarget.length; r++) {
                 if(String(dataTarget[r][0]).trim() === safeP) {
                     let rOutlet = String(dataTarget[r][4]).trim();
-                    let code = rOutlet.substring(0, 2);
-                    
-                    let hubMatch = true;
-                    if(hub === "JATINEGARA") hubMatch = hubJatinegaraCodes.includes(code);
-                    if(hub === "KRAMAT_JATI") hubMatch = hubKramatJatiCodes.includes(code);
-                    if(!hubMatch) continue; // Abaikan jika cabang bukan dari HUB yang terpilih
+                    if(!isOutletCodeInHub(rOutlet, hub)) continue; // Abaikan jika cabang bukan dari HUB yang terpilih
 
                     if(safeO !== "ALL" && rOutlet === safeO) return parseFloat(dataTarget[r][colIdx]) || 0;
                     else if(safeO === "ALL") sum += (parseFloat(dataTarget[r][colIdx]) || 0);
@@ -4146,7 +4412,10 @@ function isOutletInHub(outletName, hub) {
                 });
                 monthList.innerHTML = html;
             }
-            if(selOutl && selOutl.options.length === 1) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+            if(selOutl && selOutl.options.length === 1) {
+                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+                applyRememberedOutlet(selOutl, "ALL");
+            }
 
             renderBookingDashboard();
         }
@@ -4603,7 +4872,10 @@ function isOutletInHub(outletName, hub) {
             if(selNama) selNama.options.length = 1; 
             if(selProgress) selProgress.options.length = 1;
 
-            if(selOutl) Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+            if(selOutl) {
+                Array.from(outlets).sort().forEach(o => selOutl.add(new Option(o, o)));
+                applyRememberedOutlet(selOutl, "ALL");
+            }
             if(selType) Array.from(tipeSales).sort().forEach(t => selType.add(new Option(t, t)));
             if(selNama) Array.from(namaSales).sort().forEach(n => selNama.add(new Option(n, n)));
             // Masukkan opsi progress ke dropdown select
@@ -5019,7 +5291,11 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
     let prevVal = selOutl.value || "ALL";
     selOutl.options.length = 1; // Reset, sisakan "Semua Outlet"
     Array.from(outletMap.values()).sort().forEach(o => selOutl.add(new Option(o, o)));
-    selOutl.value = Array.from(selOutl.options).some(opt => opt.value === prevVal) ? prevVal : "ALL";
+    if (Array.from(selOutl.options).some(opt => opt.value === prevVal)) {
+      selOutl.value = prevVal;
+    } else if (!applyRememberedOutlet(selOutl, "ALL")) {
+      selOutl.value = "ALL";
+    }
   }
   renderPipelineDPKDashboard();
 }
@@ -5584,7 +5860,7 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
         function exportExcelGLPopup() {
             let table = document.getElementById("gl-popup-table");
             if (!table) {
-                alert("Data tabel belum tersedia!");
+                showToast("Data tabel belum tersedia!", "warning");
                 return;
             }
             let periodKey = document.getElementById("gl-popup-periode").value || "DTD_H2";
@@ -5632,6 +5908,7 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
             if (selCabang && selCabang.options.length <= 1) {
                 selCabang.innerHTML = `<option value="ALL">Semua Cabang</option>`;
                 Array.from(cabangSet).sort().forEach(c => selCabang.add(new Option(c, c)));
+                applyRememberedOutlet(selCabang, "ALL");
             }
             if (selProduk && selProduk.options.length <= 1) {
                 selProduk.innerHTML = `<option value="ALL">Semua Produk</option>`;
@@ -5757,7 +6034,7 @@ document.getElementById("gl-table-body").innerHTML = tbodyHtml || `<tr><td colsp
 	function exportExcelGL() {
     let table = document.getElementById("gl-table");
     if (!table) {
-        alert("Data tabel belum tersedia!");
+        showToast("Data tabel belum tersedia!", "warning");
         return;
     }
 
@@ -5884,6 +6161,7 @@ function renderProfitLossFiltersAndDashboard() {
     const selCabang = document.getElementById("pnl-cabang");
     if (selCabang && selCabang.options.length <= 1) {
         Array.from(cabangSet).sort().forEach(c => selCabang.add(new Option(c, c)));
+        applyRememberedOutlet(selCabang, "ALL");
     }
 
     const bulanListEl = document.getElementById("pnl-bulan-list");
@@ -6083,10 +6361,10 @@ let ALL_MANAGED_USERS = [];
                     `;
                     filterUserManagementTable();
                 } else {
-                    alert(res.message || "Gagal memuat data user.");
+                    showToast(res.message || "Gagal memuat data user.", "error");
                 }
             } catch (e) {
-                alert("Gagal terhubung ke server.");
+                showToast("Gagal terhubung ke server.", "error");
             } finally {
                 showLoading(false);
             }
@@ -6108,7 +6386,8 @@ let ALL_MANAGED_USERS = [];
                 if (statusFilter === "PENDING") return st === "PENDING";
                 if (statusFilter === "RESET_REQ") return u.hasPendingReset;
                 if (statusFilter === "APPROVED") return st === "APPROVED";
-                if (statusFilter === "REJECTED") return st === "REJECTED";
+                if (statusFilter === "NONAKTIF") return st === "NONAKTIF";
+                if (statusFilter === "REJECTED") return st === "REJECTED" || st === "NONAKTIF";
                 return true;
             });
 
@@ -6116,17 +6395,36 @@ let ALL_MANAGED_USERS = [];
             if (!tbody) return;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map((u, idx) => {
                 const st = String(u.status || "").toUpperCase();
                 const safeId = String(u.username).replace(/[^0-9]/g, "");
-                let statusBadge = `<span class="badge-cell ns">${st}</span>`;
+                const safeNama = escapeHtml(u.nama);
+                const safeCabang = escapeHtml(u.cabang);
+                const safeRole = escapeHtml(u.role);
+                const safeStatus = escapeHtml(st);
+                let statusBadge = `<span class="badge-cell ns">${safeStatus}</span>`;
                 if (st === "APPROVED") statusBadge = `<span class="badge-cell green">APPROVED</span>`;
                 else if (st === "REJECTED") statusBadge = `<span class="badge-cell red">REJECTED</span>`;
+                else if (st === "NONAKTIF") statusBadge = `<span class="badge-cell badge-nonaktif">NONAKTIF</span>`;
                 else if (st === "PENDING") statusBadge = `<span class="badge-cell" style="background:#fef3c7; color:#b45309;">PENDING</span>`;
+
+                const safeLastActive = u.lastActive ? escapeHtml(u.lastActive) : "-";
+                let lastActiveHtml = `<span style="color:var(--text-muted); font-size:12px;">-</span>`;
+                if (u.lastActive || (u.inactiveDays !== null && u.inactiveDays !== undefined)) {
+                    const days = Number(u.inactiveDays);
+                    const hasDays = Number.isFinite(days);
+                    let daysBadge = "";
+                    if (hasDays) {
+                        const badgeClass = days >= 14 ? "red" : (days >= 10 ? "badge-inactive-warn" : "ns");
+                        const daysText = days === 0 ? "Hari ini" : `${days} hari lalu`;
+                        daysBadge = `<span class="badge-cell ${badgeClass}" style="margin-top:3px; font-size:10.5px; min-width:auto;">${daysText}</span>`;
+                    }
+                    lastActiveHtml = `<div style="display:flex; flex-direction:column; align-items:flex-start; gap:2px; font-size:11.5px;"><span>${safeLastActive}</span>${daysBadge}</div>`;
+                }
 
                 const resetBadge = u.hasPendingReset
                     ? `<span class="badge-cell" style="background:#e0e7ff; color:#3730a3;">Minta Reset PW</span>`
@@ -6155,10 +6453,11 @@ let ALL_MANAGED_USERS = [];
                     <tr>
                         <td><b>${idx + 1}</b></td>
                         <td><b>${safeId}</b></td>
-                        <td>${u.nama}</td>
-                        <td>${u.cabang}</td>
-                        <td><b>${u.role}</b></td>
+                        <td>${safeNama}</td>
+                        <td>${safeCabang}</td>
+                        <td><b>${safeRole}</b></td>
                         <td>${statusBadge}</td>
+                        <td>${lastActiveHtml}</td>
                         <td>${resetBadge}</td>
                         <td>${actionBtns}</td>
                     </tr>
@@ -6168,7 +6467,8 @@ let ALL_MANAGED_USERS = [];
 
         async function handleUpdateUserStatus(targetUser, newStatus) {
             const label = newStatus === "APPROVED" ? "menyetujui / mengaktifkan" : "menolak / menonaktifkan";
-            if (!confirm(`Yakin ingin ${label} ID Pegawai ${targetUser}?`)) return;
+            const ok = await showConfirmModal(`Yakin ingin ${label} ID Pegawai ${targetUser}?`, "Konfirmasi Perubahan Status");
+            if (!ok) return;
 
             showLoading(true);
             try {
@@ -6179,10 +6479,10 @@ let ALL_MANAGED_USERS = [];
                     newStatus: newStatus
                 });
                 if (res.status === "unauthorized") return handleUnauthorized();
-                alert(res.message);
+                showToast(res.message || "Status diperbarui.", res.status === "sukses" ? "success" : "error");
                 if (res.status === "sukses") await loadUserManagementData();
             } catch (e) {
-                alert("Gagal memproses perubahan status.");
+                showToast("Gagal memproses perubahan status.", "error");
             } finally {
                 showLoading(false);
             }
@@ -6190,7 +6490,8 @@ let ALL_MANAGED_USERS = [];
 
         async function handleResetApproval(targetUser, decision) {
             const label = decision === "APPROVE" ? "menyetujui" : "menolak";
-            if (!confirm(`Yakin ingin ${label} pengajuan reset password untuk ID Pegawai ${targetUser}?`)) return;
+            const ok = await showConfirmModal(`Yakin ingin ${label} pengajuan reset password untuk ID Pegawai ${targetUser}?`, "Konfirmasi Reset Password");
+            if (!ok) return;
 
             showLoading(true);
             try {
@@ -6201,10 +6502,10 @@ let ALL_MANAGED_USERS = [];
                     decision: decision
                 });
                 if (res.status === "unauthorized") return handleUnauthorized();
-                alert(res.message);
+                showToast(res.message || "Pengajuan diproses.", res.status === "sukses" ? "success" : "error");
                 if (res.status === "sukses") await loadUserManagementData();
             } catch (e) {
-                alert("Gagal memproses reset password.");
+                showToast("Gagal memproses reset password.", "error");
             } finally {
                 showLoading(false);
             }
@@ -6249,7 +6550,7 @@ let ALL_MANAGED_USERS = [];
       <label>OUTLET / CABANG</label>
       <select id="exec-outlet" onchange="renderExecutiveSummaryDashboard()">
         <option value="ALL">Semua Cabang (Konsolidasi Area)</option>
-        ${outlets.map(o => `<option value="${o}">${o}</option>`).join("")}
+        ${outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
       </select>
     </div>
     <div class="filter-group">
@@ -6266,7 +6567,7 @@ let ALL_MANAGED_USERS = [];
     </div>
     <div class="filter-group">
       <label>FOKUS ANALISIS AI</label>
-      <select id="exec-ai-focus">
+      <select id="exec-ai-focus" onchange="renderExecutiveSummaryDashboard()">
         <option value="GENERAL">General Executive Briefing</option>
         <option value="GAP_PIPELINE">Penutupan Gap & Akselerasi Pipeline</option>
         <option value="RETENSI_DPK">Retensi DPK & Win-Back Nasabah</option>
@@ -6274,7 +6575,7 @@ let ALL_MANAGED_USERS = [];
       </select>
     </div>
     <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
-      <button onclick="triggerExecutiveAI()" style="height:38px; background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; border:none; padding:0 16px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(15,23,42,0.18); white-space:nowrap;">
+      <button id="btn-generate-ai" onclick="triggerExecutiveAI()" style="height:38px; background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; border:none; padding:0 16px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(15,23,42,0.18); white-space:nowrap;">
         ✨ Generate AI Narrative
       </button>
       <button onclick="copyExecutiveSummaryText()" style="height:38px; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1; padding:0 14px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
@@ -6282,6 +6583,9 @@ let ALL_MANAGED_USERS = [];
       </button>
     </div>
   `;
+
+  const execOutletSel = document.getElementById("exec-outlet");
+  if (execOutletSel) applyRememberedOutlet(execOutletSel, "ALL");
 
   const targSel = document.getElementById("exec-targ-col");
   const dateSel = document.getElementById("exec-date-col");
@@ -6377,12 +6681,17 @@ function renderExecutiveSummaryDashboard() {
       <div class="exec-briefing-header">
         <div>
           <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">🧭 Executive Briefing, Insights & Strategy</h3>
-          <span id="exec-engine-badge" style="display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; padding:3px 11px; border-radius:999px; background:#e0f2fe; color:#0369a1;">
-            ⚡ Rule-Based Analytics Engine (Real-Time)
-          </span>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;">
+            <span id="exec-engine-badge" style="display:inline-block; font-size:11.5px; font-weight:700; padding:3px 11px; border-radius:999px; background:#e0f2fe; color:#0369a1;">
+              ⚡ Rule-Based Analytics Engine (Real-Time)
+            </span>
+            <button type="button" id="exec-reset-ai-btn" class="exec-reset-ai-btn" style="display:none;" onclick="resetExecutiveToRuleBased()">
+              ↩ Reset ke Rule-Based
+            </button>
+          </div>
         </div>
         <div style="font-size:12.5px; color:#475569; background:#f8fafc; padding:6px 12px; border-radius:8px; border:1px solid #e2e8f0;">
-          Scope: <b>${d.scope}</b> &nbsp;|&nbsp; Posisi: <b>${d.posDateLabel}</b>
+          Scope: <b>${escapeHtml(d.scope)}</b> &nbsp;|&nbsp; Posisi: <b>${escapeHtml(d.posDateLabel)}</b>
         </div>
       </div>
 
@@ -6458,13 +6767,109 @@ function renderExecutiveSummaryDashboard() {
       </div>
     </div>
   `;
+
+  const cachedAi = AI_NARRATIVE_CACHE[getExecCacheKey()];
+  if (cachedAi) {
+      applyAiSummaryToUI(cachedAi, true);
+  }
+  updateAiCooldownButton();
 }
+
+        function updateAiCooldownButton() {
+            const btn = document.getElementById("btn-generate-ai");
+            if (!btn) return;
+            const remainMs = AI_COOLDOWN_UNTIL - Date.now();
+            if (remainMs > 0) {
+                const remainSec = Math.ceil(remainMs / 1000);
+                btn.disabled = true;
+                btn.style.opacity = "0.65";
+                btn.style.cursor = "not-allowed";
+                btn.textContent = `⏳ Tunggu ${remainSec}d...`;
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.style.cursor = "pointer";
+                btn.textContent = "✨ Generate AI Narrative";
+                if (AI_COOLDOWN_TIMER) {
+                    clearInterval(AI_COOLDOWN_TIMER);
+                    AI_COOLDOWN_TIMER = null;
+                }
+            }
+        }
+
+        function startAiCooldown(seconds = 10) {
+            AI_COOLDOWN_UNTIL = Date.now() + seconds * 1000;
+            if (AI_COOLDOWN_TIMER) clearInterval(AI_COOLDOWN_TIMER);
+            updateAiCooldownButton();
+            AI_COOLDOWN_TIMER = setInterval(updateAiCooldownButton, 500);
+        }
+
+        function applyAiSummaryToUI(data, fromCache = false) {
+            if (!data || !data.aiSummary) return;
+            const ai = data.aiSummary;
+            const badge = document.getElementById("exec-engine-badge");
+            const resetBtn = document.getElementById("exec-reset-ai-btn");
+            if (badge) {
+                const modelLabelMap = {
+                    "gemini-helium": "Gemini Helium",
+                    "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite"
+                };
+                const modelLabel = modelLabelMap[data.model] || data.model || "Gemini AI";
+                const cacheSuffix = fromCache ? " • Cache" : "";
+                if (data.usedFallback) {
+                    badge.style.background = "#fef3c7";
+                    badge.style.color = "#92400e";
+                    const reasonSuffix = data.fallbackReason ? " • Fallback " + data.fallbackReason : " • Fallback";
+                    badge.title = "Otomatis beralih ke model cadangan karena model utama mengalami " + (data.fallbackReason || "gangguan sementara") + ".";
+                    badge.textContent = "⚡ Hybrid AI Executive Advisor (" + modelLabel + reasonSuffix + cacheSuffix + ")";
+                } else {
+                    badge.style.background = "#ede9fe";
+                    badge.style.color = "#5b21b6";
+                    badge.removeAttribute("title");
+                    const levelSuffix = data.thinkingLevel ? " • " + data.thinkingLevel : "";
+                    badge.textContent = "✨ Hybrid AI Executive Advisor (" + modelLabel + levelSuffix + cacheSuffix + ")";
+                }
+            }
+            if (resetBtn) resetBtn.style.display = "inline-block";
+
+            if (ai.executive_overview) {
+                document.getElementById("exec-overview-box").innerHTML = sanitizeAiHtml(ai.executive_overview);
+            }
+            if (Array.isArray(ai.key_insights)) {
+                document.getElementById("exec-insights-list").innerHTML = ai.key_insights.map(i => `<li style="margin-bottom:7px;">${sanitizeAiHtml(i)}</li>`).join("");
+            }
+            if (Array.isArray(ai.strategic_recommendations)) {
+                document.getElementById("exec-strategy-list").innerHTML = ai.strategic_recommendations.map(s => `<li style="margin-bottom:7px;">${sanitizeAiHtml(s)}</li>`).join("");
+            }
+            if (Array.isArray(ai.priority_checklist)) {
+                document.getElementById("exec-checklist-list").innerHTML = ai.priority_checklist.map(c => `<li><input type="checkbox"><span>${sanitizeAiHtml(c)}</span></li>`).join("");
+            }
+        }
+
+        function resetExecutiveToRuleBased() {
+            const key = getExecCacheKey();
+            delete AI_NARRATIVE_CACHE[key];
+            renderExecutiveSummaryDashboard();
+            showToast("Kembali ke analisis Rule-Based.", "info", 2200);
+        }
 
         async function triggerExecutiveAI() {
             if (!SESSION_TOKEN) return handleUnauthorized();
+            if (Date.now() < AI_COOLDOWN_UNTIL) {
+                const remainSec = Math.ceil((AI_COOLDOWN_UNTIL - Date.now()) / 1000);
+                showToast(`Mohon tunggu ${remainSec} detik sebelum meminta narasi AI lagi.`, "warning");
+                return;
+            }
             if (!LAST_EXEC_DIGEST) LAST_EXEC_DIGEST = buildExecutiveDigest();
 
+            const btn = document.getElementById("btn-generate-ai");
+            if (btn) {
+                btn.disabled = true;
+                btn.style.opacity = "0.65";
+                btn.textContent = "⏳ Memproses AI...";
+            }
             const focusMode = document.getElementById("exec-ai-focus")?.value || "GENERAL";
+            const cacheKey = getExecCacheKey();
             showLoading(true);
             try {
                 const res = await fetch(API_URL, {
@@ -6481,55 +6886,40 @@ function renderExecutiveSummaryDashboard() {
                 if (data.status === "unauthorized") return handleUnauthorized();
 
                 if (data.status === "no_api_key") {
-                    alert(data.message);
+                    showCustomAlertMsg(data.message, "Konfigurasi API Key");
                     return;
                 }
                 if (data.status !== "sukses" || !data.aiSummary) {
-                    alert(data.message || "Gagal menghasilkan narasi AI.");
+                    showToast(data.message || "Gagal menghasilkan narasi AI.", "error");
                     return;
                 }
 
-                const ai = data.aiSummary;
-                const badge = document.getElementById("exec-engine-badge");
-                if (badge) {
-                    const modelLabelMap = {
-                        "gemini-helium": "Gemini Helium",
-                        "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite"
-                    };
-                    const modelLabel = modelLabelMap[data.model] || data.model || "Gemini AI";
-                    if (data.usedFallback) {
-                        badge.style.background = "#fef3c7";
-                        badge.style.color = "#92400e";
-                        const reasonSuffix = data.fallbackReason ? " • Fallback " + data.fallbackReason : " • Fallback";
-                        badge.title = "Otomatis beralih ke model cadangan karena model utama mengalami " + (data.fallbackReason || "gangguan sementara") + ".";
-                        badge.textContent = "⚡ Hybrid AI Executive Advisor (" + modelLabel + reasonSuffix + ")";
-                    } else {
-                        badge.style.background = "#ede9fe";
-                        badge.style.color = "#5b21b6";
-                        badge.removeAttribute("title");
-                        const levelSuffix = data.thinkingLevel ? " • " + data.thinkingLevel : "";
-                        badge.textContent = "✨ Hybrid AI Executive Advisor (" + modelLabel + levelSuffix + ")";
-                    }
-                }
-
-                if (ai.executive_overview) {
-                    document.getElementById("exec-overview-box").innerHTML = ai.executive_overview;
-                }
-                if (Array.isArray(ai.key_insights)) {
-                    document.getElementById("exec-insights-list").innerHTML = ai.key_insights.map(i => `<li style="margin-bottom:7px;">${i}</li>`).join("");
-                }
-                if (Array.isArray(ai.strategic_recommendations)) {
-                    document.getElementById("exec-strategy-list").innerHTML = ai.strategic_recommendations.map(s => `<li style="margin-bottom:7px;">${s}</li>`).join("");
-                }
-                if (Array.isArray(ai.priority_checklist)) {
-                    document.getElementById("exec-checklist-list").innerHTML = ai.priority_checklist.map(c => `<li><input type="checkbox"><span>${c}</span></li>`).join("");
-                }
+                AI_NARRATIVE_CACHE[cacheKey] = data;
+                applyAiSummaryToUI(data, false);
+                showToast("Narasi AI berhasil dihasilkan!", "success");
             } catch (err) {
                 console.error(err);
-                alert("Gagal terhubung ke layanan AI Apps Script.");
+                showToast("Gagal terhubung ke layanan AI Apps Script.", "error");
             } finally {
                 showLoading(false);
+                startAiCooldown(10);
             }
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-9999px";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            let copied = false;
+            try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+            document.body.removeChild(ta);
+            return copied;
         }
 
         function copyExecutiveSummaryText() {
@@ -6541,9 +6931,21 @@ function renderExecutiveSummaryDashboard() {
             const checklist = Array.from(document.querySelectorAll("#exec-checklist-list li")).map(li => "☑ " + li.innerText).join("\n");
 
             const text = `*EXECUTIVE SUMMARY — ${scope} (${pos})*\n\n${overview}\n\n*KEY INSIGHTS:*\n${insights}\n\n*REKOMENDASI STRATEGI:*\n${strategies}\n\n*PRIORITY CHECKLIST:*\n${checklist}`;
-            navigator.clipboard.writeText(text).then(() => {
-                alert("Ringkasan Executive Summary berhasil disalin ke clipboard!");
-            });
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast("Ringkasan Executive Summary berhasil disalin ke clipboard!", "success");
+                }).catch(() => {
+                    if (fallbackCopyText(text)) {
+                        showToast("Ringkasan Executive Summary berhasil disalin!", "success");
+                    } else {
+                        showToast("Gagal menyalin otomatis. Silakan salin manual.", "error");
+                    }
+                });
+            } else if (fallbackCopyText(text)) {
+                showToast("Ringkasan Executive Summary berhasil disalin!", "success");
+            } else {
+                showToast("Browser tidak mendukung salin otomatis.", "error");
+            }
         }
 	
 
