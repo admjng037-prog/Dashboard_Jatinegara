@@ -770,8 +770,90 @@
         }
         .exec-reset-ai-btn:hover { background: #e2e8f0; color: #0f172a; }
         .pdf-export-active .last-sync-pill,
-        .pdf-export-active .exec-reset-ai-btn {
+        .pdf-export-active .exec-reset-ai-btn,
+        .pdf-export-active .pdp-banner-actions {
             display: none !important;
+        }
+
+        /* --- UU PDP BLUR SENSOR, BANNER & UNLOCK MODAL --- */
+        .pdp-blur {
+            filter: blur(6px);
+            -webkit-filter: blur(6px);
+            user-select: none;
+            -webkit-user-select: none;
+            pointer-events: none;
+            color: #64748b !important;
+            display: inline-block;
+            letter-spacing: 0.8px;
+        }
+        .pdp-banner {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 11px 16px; border-radius: 10px; margin-bottom: 12px; flex-wrap: wrap;
+            font-size: 12.5px; font-weight: 600; border: 1px solid #fcd34d;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); color: #92400e;
+        }
+        .pdp-banner.unlocked {
+            border-color: #86efac;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            color: #065f46;
+        }
+        .pdp-banner-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; line-height: 1.4; }
+        .pdp-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .pdp-btn-unlock {
+            background: #0f172a; color: #ffffff; border: none; padding: 7px 14px;
+            border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+        }
+        .pdp-btn-unlock:hover { background: #1e293b; }
+        .pdp-btn-lock {
+            background: #dc2626; color: #ffffff; border: none; padding: 7px 14px;
+            border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+        }
+        .pdp-btn-lock:hover { background: #b91c1c; }
+        #pdp-unlock-overlay, #um-pdp-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.7); display: none;
+            justify-content: center; align-items: center; z-index: 10003; padding: 15px;
+        }
+        .pdp-modal-card {
+            background: #ffffff; border-radius: 14px; width: 100%; max-width: 440px;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.32); overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .pdp-modal-header {
+            background: #0f172a; color: #ffffff; padding: 16px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .pdp-modal-header h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+        .pdp-modal-close {
+            background: rgba(255,255,255,0.14); color: #ffffff; border: none;
+            width: 30px; height: 30px; border-radius: 7px; cursor: pointer; font-weight: 700;
+        }
+        .pdp-modal-close:hover { background: rgba(255,255,255,0.28); }
+        .pdp-modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+        .pdp-modal-body textarea, .pdp-modal-body input[type="text"], .pdp-modal-body input[type="password"] {
+            padding: 9px 11px; border: 1px solid var(--border-color); border-radius: 7px;
+            font-size: 13.5px; width: 100%; outline: none; font-family: inherit;
+        }
+        .pdp-modal-body textarea:focus, .pdp-modal-body input:focus { border-color: var(--primary-blue); }
+        .pdp-consent-box {
+            display: flex; gap: 9px; align-items: flex-start; background: #f8fafc;
+            border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px;
+            font-size: 12px; line-height: 1.45; color: #334155; cursor: pointer;
+        }
+        .pdp-consent-box input[type="checkbox"] { width: auto; margin-top: 2px; cursor: pointer; }
+        .pdp-otp-row { display: flex; gap: 8px; align-items: center; }
+        .pdp-otp-row input { flex: 1; text-align: center; font-size: 18px; letter-spacing: 5px; font-weight: 800; }
+        .pdp-btn-otp {
+            background: #16a34a; color: #ffffff; border: none; padding: 9px 14px;
+            border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; width: 100%;
+        }
+        .pdp-btn-otp:hover { background: #15803d; }
+        .pdp-btn-otp:disabled { opacity: 0.6; cursor: not-allowed; }
+        .pdp-countdown-pill {
+            display: inline-block; background: #065f46; color: #ffffff; padding: 2px 9px;
+            border-radius: 999px; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
         }
     </style>
 </head>
@@ -842,6 +924,12 @@
                     </select>
                 </div>
                 <div class="login-group">
+                    <label>Nomor WhatsApp (untuk OTP UU PDP)</label>
+                    <input type="text" id="reg-wa" inputmode="numeric"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                           placeholder="Contoh: 081234567890">
+                </div>
+                <div class="login-group">
                     <label>Password (Min. 6 Karakter)</label>
                     <input type="password" id="reg-pass" placeholder="Buat password...">
                 </div>
@@ -901,6 +989,45 @@
 
     <!-- TOAST NOTIFIKASI -->
     <div id="toast-container"></div>
+
+    <!-- MODAL BUKA SENSOR UU PDP (RE-AUTH / OTP WHATSAPP) -->
+    <div id="pdp-unlock-overlay" onclick="if(event.target === this) closePdpUnlockModal()">
+        <div class="pdp-modal-card">
+            <div class="pdp-modal-header">
+                <h3>🔐 Buka Sensor Data Nasabah (UU PDP)</h3>
+                <button type="button" class="pdp-modal-close" onclick="closePdpUnlockModal()">✕</button>
+            </div>
+            <div class="pdp-modal-body" id="pdp-unlock-body"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN AKSES UU PDP & WA USER (KHUSUS SUPER USER) -->
+    <div id="um-pdp-overlay" onclick="if(event.target === this) closeUmPdpModal()">
+        <div class="pdp-modal-card">
+            <div class="pdp-modal-header">
+                <h3>⚙️ Pengaturan UU PDP &amp; WhatsApp</h3>
+                <button type="button" class="pdp-modal-close" onclick="closeUmPdpModal()">✕</button>
+            </div>
+            <div class="pdp-modal-body">
+                <div class="login-note" id="um-pdp-user-label">-</div>
+                <input type="hidden" id="um-pdp-target-id">
+                <div class="login-group">
+                    <label>Nomor WhatsApp Terdaftar (OTP)</label>
+                    <input type="text" id="um-pdp-wa" inputmode="numeric"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                           placeholder="Contoh: 081234567890">
+                </div>
+                <label class="pdp-consent-box" id="um-pdp-whitelist-wrap">
+                    <input type="checkbox" id="um-pdp-can-unmask">
+                    <span><b>Izinkan Buka Sensor Langsung (Whitelist)</b><br>User dapat membuka sensor dengan <i>re-enter password + persetujuan UU PDP</i> tanpa perlu kode OTP WhatsApp.</span>
+                </label>
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="confirm-btn-cancel" onclick="closeUmPdpModal()">Batal</button>
+                    <button type="button" class="confirm-btn-ok" onclick="saveUmPdpSettings()">Simpan Pengaturan</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ANIMASI LOADING SAAT MENARIK DATA -->
     <div id="loading-overlay" style="display: none;">
@@ -972,6 +1099,7 @@
             <div class="gl-popup-summary" id="gl-popup-summary-bar">
                 <span>Memuat data Gainer & Looser...</span>
             </div>
+            <div id="gl-popup-pdp-banner" style="padding: 0 20px; padding-top: 10px; background: #ffffff;"></div>
 
             <div class="gl-popup-body">
                 <div class="table-responsive">
@@ -1176,6 +1304,306 @@
         let AI_COOLDOWN_TIMER = null;
         let _confirmResolver = null;
         let _alertResolver = null;
+
+        // === STATE UU PDP BLUR SENSOR & WHATSAPP OTP ===
+        let PDP_UNMASK_STATE = {
+            active: false,
+            expiresAt: 0,
+            method: null
+        };
+        let PDP_UNMASK_ROWS = null; // Hanya terisi selama sesi 15 menit aktif
+        let PDP_TIMER_INTERVAL = null;
+        let PDP_OTP_COOLDOWN_UNTIL = 0;
+        let PDP_OTP_CD_TIMER = null;
+
+        function getActiveGainLossData() {
+            if (PDP_UNMASK_STATE.active && Array.isArray(PDP_UNMASK_ROWS) && PDP_UNMASK_ROWS.length > 0) {
+                return PDP_UNMASK_ROWS;
+            }
+            return (RAW && Array.isArray(RAW.gainloss)) ? RAW.gainloss : [];
+        }
+
+        function isGainLossMasked() {
+            return !(PDP_UNMASK_STATE.active && Array.isArray(PDP_UNMASK_ROWS) && PDP_UNMASK_ROWS.length > 0);
+        }
+
+        function formatCountdownMMSS(totalSec) {
+            const s = Math.max(0, Math.floor(totalSec));
+            const mm = String(Math.floor(s / 60)).padStart(2, "0");
+            const ss = String(s % 60).padStart(2, "0");
+            return `${mm}:${ss}`;
+        }
+
+        function renderPdpBanners() {
+            const masked = isGainLossMasked();
+            const remainingSec = masked ? 0 : Math.max(0, Math.floor((PDP_UNMASK_STATE.expiresAt - Date.now()) / 1000));
+            const timeStr = formatCountdownMMSS(remainingSec);
+            const methodLabel = PDP_UNMASK_STATE.method === "WA_OTP" ? "OTP WhatsApp" : "Persetujuan UU PDP";
+
+            const html = masked
+                ? `<div class="pdp-banner">
+                        <div class="pdp-banner-info">
+                            <span>🔒</span>
+                            <span><b>Sensor UU PDP Aktif:</b> Kolom <b>Nama Nasabah</b> serta <b>Saldo Sebelum/Sesudah</b> disensor (blur) dan dilindungi di server. Kolom <b>Delta Saldo</b> tetap tampil.</span>
+                        </div>
+                        <div class="pdp-banner-actions">
+                            <button type="button" class="pdp-btn-unlock" onclick="openPdpUnlockModal()">🔓 Buka Sensor (15 Menit)</button>
+                        </div>
+                   </div>`
+                : `<div class="pdp-banner unlocked">
+                        <div class="pdp-banner-info">
+                            <span>🔓</span>
+                            <span><b>Data Sensitif Terbuka</b> (${methodLabel} • tercatat Audit Log). Sisa waktu: <span class="pdp-countdown-pill" id="pdp-countdown-text">${timeStr}</span></span>
+                        </div>
+                        <div class="pdp-banner-actions">
+                            <button type="button" class="pdp-btn-lock" onclick="lockGainLossNow()">🔒 Tutup Sensor</button>
+                        </div>
+                   </div>`;
+
+            const mainBanner = document.getElementById("gl-pdp-banner");
+            if (mainBanner) mainBanner.innerHTML = html;
+            const popupBanner = document.getElementById("gl-popup-pdp-banner");
+            if (popupBanner) popupBanner.innerHTML = html;
+        }
+
+        function refreshOpenGainLossViews() {
+            renderPdpBanners();
+            if (document.getElementById("gl-table-body")) renderGainLossDashboard();
+            const popEl = document.getElementById("gl-popup-overlay");
+            if (popEl && popEl.style.display === "flex") renderGainLossPopupTable();
+        }
+
+        function clearPdpUnmaskState(notifyExpired = false) {
+            PDP_UNMASK_STATE = { active: false, expiresAt: 0, method: null };
+            PDP_UNMASK_ROWS = null;
+            if (PDP_TIMER_INTERVAL) {
+                clearInterval(PDP_TIMER_INTERVAL);
+                PDP_TIMER_INTERVAL = null;
+            }
+            refreshOpenGainLossViews();
+            if (notifyExpired) {
+                showToast("Sesi buka sensor 15 menit berakhir. Data kembali disensor.", "warning", 4500);
+            }
+        }
+
+        function startPdpUnmaskSession(expiresAt, method, rawRows) {
+            PDP_UNMASK_STATE = { active: true, expiresAt: Number(expiresAt), method: method || "WA_OTP" };
+            PDP_UNMASK_ROWS = Array.isArray(rawRows) ? rawRows : null;
+            if (PDP_TIMER_INTERVAL) clearInterval(PDP_TIMER_INTERVAL);
+            refreshOpenGainLossViews();
+
+            PDP_TIMER_INTERVAL = setInterval(() => {
+                const remain = Math.floor((PDP_UNMASK_STATE.expiresAt - Date.now()) / 1000);
+                if (remain <= 0) {
+                    clearPdpUnmaskState(true);
+                    return;
+                }
+                const str = formatCountdownMMSS(remain);
+                document.querySelectorAll(".pdp-countdown-pill").forEach(el => { el.textContent = str; });
+            }, 1000);
+        }
+
+        function openPdpUnlockModal() {
+            if (!USER_INFO) return;
+            const overlay = document.getElementById("pdp-unlock-overlay");
+            const body = document.getElementById("pdp-unlock-body");
+            if (!overlay || !body) return;
+
+            const canDirect = Boolean(USER_INFO.canUnmaskDirect || USER_ROLE === "SUPERUSER");
+            if (canDirect) {
+                body.innerHTML = `
+                    <div class="login-note">
+                        Anda memiliki akses buka sensor langsung (<b>${escapeHtml(USER_ROLE || "USER")}</b>). Masukkan ulang password Anda, alasan keperluan bisnis, dan setujui pernyataan kepatuhan UU PDP. Akses aktif selama <b>15 menit</b> dan tercatat di Audit Log.
+                    </div>
+                    <div class="login-group">
+                        <label>Alasan Keperluan Akses</label>
+                        <textarea id="pdp-direct-alasan" rows="2" placeholder="Contoh: Follow-up retensi nasabah prioritas / konfirmasi outflow..."></textarea>
+                    </div>
+                    <div class="login-group">
+                        <label>Masukkan Ulang Password Akun</label>
+                        <input type="password" id="pdp-direct-pass" placeholder="Password login Anda...">
+                    </div>
+                    <label class="pdp-consent-box">
+                        <input type="checkbox" id="pdp-direct-consent">
+                        <span>Saya menyatakan membuka data pribadi nasabah ini <b>semata-mata untuk kepentingan dinas/retensi cabang</b> sesuai <b>UU PDP &amp; kerahasiaan bank</b>, tidak menyebarluaskan/memfoto tanpa wewenang, dan bersedia tercatat pada Audit Log.</span>
+                    </label>
+                    <div id="pdp-modal-msg" class="login-error"></div>
+                    <button type="button" class="login-btn" id="pdp-btn-submit-direct" onclick="submitDirectPdpUnlock()">🔓 Setujui &amp; Buka Sensor (15 Menit)</button>
+                `;
+            } else {
+                const waInfo = USER_INFO.hasWaNumber
+                    ? `Kode OTP 6 digit akan dikirim otomatis ke WhatsApp terdaftar: <b>${escapeHtml(USER_INFO.waNumberMasked || "-")}</b>`
+                    : `<span style="color:#b91c1c;"><b>Nomor WhatsApp belum terdaftar!</b> Hubungi Super User untuk mendaftarkan nomor WA Anda terlebih dahulu.</span>`;
+                body.innerHTML = `
+                    <div class="login-note">
+                        Sesuai kepatuhan <b>UU PDP</b>, pembukaan sensor data nasabah memerlukan verifikasi <b>OTP WhatsApp</b>. ${waInfo}
+                    </div>
+                    <div class="login-group">
+                        <label>Alasan Keperluan Akses</label>
+                        <textarea id="pdp-otp-alasan" rows="2" placeholder="Contoh: Tindak lanjut penurunan saldo / koordinasi RM..."></textarea>
+                    </div>
+                    <button type="button" class="pdp-btn-otp" id="pdp-btn-send-otp" onclick="submitRequestPdpOtp()" ${USER_INFO.hasWaNumber ? "" : "disabled"}>
+                        📲 Kirim Kode OTP ke WhatsApp
+                    </button>
+                    <div class="login-group" style="margin-top:4px;">
+                        <label>Masukkan Kode OTP (6 Digit)</label>
+                        <div class="pdp-otp-row">
+                            <input type="text" id="pdp-otp-input" maxlength="6" inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                                   placeholder="••••••">
+                        </div>
+                    </div>
+                    <div id="pdp-modal-msg" class="login-error"></div>
+                    <button type="button" class="login-btn" id="pdp-btn-verify-otp" onclick="submitVerifyPdpOtp()">✓ Verifikasi OTP &amp; Buka Sensor (15 Menit)</button>
+                `;
+                updatePdpOtpCooldownBtn();
+            }
+            overlay.style.display = "flex";
+        }
+
+        function closePdpUnlockModal() {
+            const overlay = document.getElementById("pdp-unlock-overlay");
+            if (overlay) overlay.style.display = "none";
+        }
+
+        function updatePdpOtpCooldownBtn() {
+            const btn = document.getElementById("pdp-btn-send-otp");
+            if (!btn || !USER_INFO || !USER_INFO.hasWaNumber) return;
+            const remainMs = PDP_OTP_COOLDOWN_UNTIL - Date.now();
+            if (remainMs > 0) {
+                const sec = Math.ceil(remainMs / 1000);
+                btn.disabled = true;
+                btn.textContent = `⏳ Kirim Ulang OTP (${sec}d)`;
+            } else {
+                btn.disabled = false;
+                btn.textContent = "📲 Kirim Kode OTP ke WhatsApp";
+                if (PDP_OTP_CD_TIMER) {
+                    clearInterval(PDP_OTP_CD_TIMER);
+                    PDP_OTP_CD_TIMER = null;
+                }
+            }
+        }
+
+        async function submitRequestPdpOtp() {
+            const alasan = (document.getElementById("pdp-otp-alasan")?.value || "").trim();
+            if (alasan.length < 5) {
+                return showAuthMessage("pdp-modal-msg", "Alasan keperluan akses wajib diisi minimal 5 karakter.", false);
+            }
+            const btn = document.getElementById("pdp-btn-send-otp");
+            if (btn) { btn.disabled = true; btn.textContent = "⏳ Mengirim OTP..."; }
+            try {
+                const meta = await collectClientMeta();
+                const res = await callAuthAPI({
+                    action: "requestUnmaskOtp",
+                    token: SESSION_TOKEN,
+                    alasan: alasan,
+                    meta: meta
+                });
+                if (res.status === "unauthorized") { closePdpUnlockModal(); return handleUnauthorized(); }
+                if (res.status === "sukses") {
+                    showAuthMessage("pdp-modal-msg", res.message, true);
+                    showToast(res.message, "success");
+                    PDP_OTP_COOLDOWN_UNTIL = Date.now() + ((Number(res.cooldownSec) || 60) * 1000);
+                    if (PDP_OTP_CD_TIMER) clearInterval(PDP_OTP_CD_TIMER);
+                    PDP_OTP_CD_TIMER = setInterval(updatePdpOtpCooldownBtn, 500);
+                    updatePdpOtpCooldownBtn();
+                    document.getElementById("pdp-otp-input")?.focus();
+                } else {
+                    showAuthMessage("pdp-modal-msg", res.message || "Gagal mengirim OTP.", false);
+                    if (btn) { btn.disabled = false; btn.textContent = "📲 Kirim Kode OTP ke WhatsApp"; }
+                }
+            } catch (err) {
+                showAuthMessage("pdp-modal-msg", "Gagal terhubung ke server.", false);
+                if (btn) { btn.disabled = false; btn.textContent = "📲 Kirim Kode OTP ke WhatsApp"; }
+            }
+        }
+
+        async function submitVerifyPdpOtp() {
+            const otp = (document.getElementById("pdp-otp-input")?.value || "").replace(/[^0-9]/g, "");
+            if (otp.length !== 6) {
+                return showAuthMessage("pdp-modal-msg", "Masukkan 6 digit kode OTP dari WhatsApp.", false);
+            }
+            const btn = document.getElementById("pdp-btn-verify-otp");
+            if (btn) { btn.disabled = true; btn.textContent = "MEMVERIFIKASI..."; }
+            showLoading(true);
+            try {
+                const meta = await collectClientMeta();
+                const res = await callAuthAPI({
+                    action: "verifyUnmaskOtp",
+                    token: SESSION_TOKEN,
+                    otp: otp,
+                    meta: meta
+                });
+                if (res.status === "unauthorized") { closePdpUnlockModal(); return handleUnauthorized(); }
+                if (res.status === "sukses") {
+                    closePdpUnlockModal();
+                    startPdpUnmaskSession(res.expiresAt, res.method, res.gainloss);
+                    showToast(res.message || "Sensor dibuka selama 15 menit.", "success", 4000);
+                } else {
+                    showAuthMessage("pdp-modal-msg", res.message || "Kode OTP tidak valid.", false);
+                }
+            } catch (err) {
+                showAuthMessage("pdp-modal-msg", "Gagal terhubung ke server.", false);
+            } finally {
+                showLoading(false);
+                if (btn) { btn.disabled = false; btn.textContent = "✓ Verifikasi OTP & Buka Sensor (15 Menit)"; }
+            }
+        }
+
+        async function submitDirectPdpUnlock() {
+            const alasan = (document.getElementById("pdp-direct-alasan")?.value || "").trim();
+            const password = document.getElementById("pdp-direct-pass")?.value || "";
+            const consent = Boolean(document.getElementById("pdp-direct-consent")?.checked);
+
+            if (alasan.length < 5) {
+                return showAuthMessage("pdp-modal-msg", "Alasan keperluan akses wajib diisi minimal 5 karakter.", false);
+            }
+            if (!password) {
+                return showAuthMessage("pdp-modal-msg", "Password akun wajib diisi ulang.", false);
+            }
+            if (!consent) {
+                return showAuthMessage("pdp-modal-msg", "Centang pernyataan kepatuhan UU PDP terlebih dahulu.", false);
+            }
+
+            const btn = document.getElementById("pdp-btn-submit-direct");
+            if (btn) { btn.disabled = true; btn.textContent = "MEMVERIFIKASI..."; }
+            showLoading(true);
+            try {
+                const meta = await collectClientMeta();
+                const res = await callAuthAPI({
+                    action: "unlockUnmaskDirect",
+                    token: SESSION_TOKEN,
+                    password: password,
+                    alasan: alasan,
+                    consentAccepted: consent,
+                    meta: meta
+                });
+                if (res.status === "unauthorized") { closePdpUnlockModal(); return handleUnauthorized(); }
+                if (res.status === "sukses") {
+                    closePdpUnlockModal();
+                    startPdpUnmaskSession(res.expiresAt, res.method, res.gainloss);
+                    showToast(res.message || "Sensor dibuka selama 15 menit.", "success", 4000);
+                } else {
+                    showAuthMessage("pdp-modal-msg", res.message || "Gagal membuka sensor.", false);
+                }
+            } catch (err) {
+                showAuthMessage("pdp-modal-msg", "Gagal terhubung ke server.", false);
+            } finally {
+                showLoading(false);
+                if (btn) { btn.disabled = false; btn.textContent = "🔓 Setujui & Buka Sensor (15 Menit)"; }
+            }
+        }
+
+        async function lockGainLossNow() {
+            const ok = await showConfirmModal("Tutup kembali sensor data Gainer & Looser sekarang?", "Tutup Sensor UU PDP");
+            if (!ok) return;
+            try {
+                const meta = await collectClientMeta();
+                await callAuthAPI({ action: "revokeUnmask", token: SESSION_TOKEN, meta: meta });
+            } catch (e) {}
+            clearPdpUnmaskState(false);
+            showToast("Data nasabah kembali disensor.", "info");
+        }
 
         function isOutletCodeInHub(outletName, hub) {
             if (!hub || hub === "ALL") return true;
@@ -1597,6 +2025,13 @@
             AI_NARRATIVE_CACHE = {};
             if (AI_COOLDOWN_TIMER) { clearInterval(AI_COOLDOWN_TIMER); AI_COOLDOWN_TIMER = null; }
             AI_COOLDOWN_UNTIL = 0;
+            if (PDP_TIMER_INTERVAL) { clearInterval(PDP_TIMER_INTERVAL); PDP_TIMER_INTERVAL = null; }
+            if (PDP_OTP_CD_TIMER) { clearInterval(PDP_OTP_CD_TIMER); PDP_OTP_CD_TIMER = null; }
+            PDP_UNMASK_STATE = { active: false, expiresAt: 0, method: null };
+            PDP_UNMASK_ROWS = null;
+            PDP_OTP_COOLDOWN_UNTIL = 0;
+            closePdpUnlockModal();
+            closeUmPdpModal();
             clearTimeout(inactivityTimer);
             if (flashInterval) { clearInterval(flashInterval); flashInterval = null; }
             const syncPill = document.getElementById("last-sync-pill");
@@ -1673,7 +2108,15 @@
                 if (res.status === "sukses") {
                     SESSION_TOKEN = res.token;
                     USER_ROLE = res.role;
-                    USER_INFO = { username: u, nama: res.nama, cabang: res.cabang, role: res.role };
+                    USER_INFO = {
+                        username: u,
+                        nama: res.nama,
+                        cabang: res.cabang,
+                        role: res.role,
+                        canUnmaskDirect: Boolean(res.canUnmaskDirect || res.role === "SUPERUSER"),
+                        hasWaNumber: Boolean(res.hasWaNumber),
+                        waNumberMasked: res.waNumberMasked || ""
+                    };
 
                     document.getElementById("login-overlay").style.display = "none";
 
@@ -1738,6 +2181,7 @@
             const u = document.getElementById("reg-user").value.trim();
             const nama = document.getElementById("reg-nama").value.trim();
             const cabang = document.getElementById("reg-cabang").value.trim();
+            const waNumber = (document.getElementById("reg-wa")?.value || "").trim();
             const p1 = document.getElementById("reg-pass").value;
             const p2 = document.getElementById("reg-pass-confirm").value;
             const btn = document.getElementById("btn-submit-reg");
@@ -1747,6 +2191,9 @@
             }
             if (!nama || !cabang) {
                 return showAuthMessage("reg-msg", "Nama Lengkap dan Cabang wajib diisi.", false);
+            }
+            if (waNumber && (waNumber.length < 10 || waNumber.length > 15)) {
+                return showAuthMessage("reg-msg", "Format Nomor WhatsApp tidak valid (contoh: 081234567890).", false);
             }
             if (p1.length < 6) {
                 return showAuthMessage("reg-msg", "Password minimal 6 karakter.", false);
@@ -1763,6 +2210,7 @@
                     username: u,
                     nama: nama,
                     cabang: cabang,
+                    waNumber: waNumber,
                     password: p1
                 });
                 if (res.status === "sukses") {
@@ -1770,6 +2218,7 @@
                     document.getElementById("reg-user").value = "";
                     document.getElementById("reg-nama").value = "";
                     document.getElementById("reg-cabang").value = "";
+                    if (document.getElementById("reg-wa")) document.getElementById("reg-wa").value = "";
                     document.getElementById("reg-pass").value = "";
                     document.getElementById("reg-pass-confirm").value = "";
                 } else {
@@ -2011,6 +2460,19 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
                     LAST_DATA_SYNC_TIME = new Date();
                     updateLastSyncBadge(Boolean(RAW.fromCache));
                     if (isManualRefresh) AI_NARRATIVE_CACHE = {};
+                    if (PDP_UNMASK_STATE.active) {
+                        try {
+                            const glRes = await callAuthAPI({ action: "getUnmaskedGainLoss", token: SESSION_TOKEN });
+                            if (glRes && glRes.status === "sukses" && Array.isArray(glRes.gainloss)) {
+                                PDP_UNMASK_ROWS = glRes.gainloss;
+                                if (glRes.unmask && glRes.unmask.expiresAt) PDP_UNMASK_STATE.expiresAt = glRes.unmask.expiresAt;
+                            } else {
+                                clearPdpUnmaskState(false);
+                            }
+                        } catch (glErr) {
+                            clearPdpUnmaskState(false);
+                        }
+                    }
                     resetInactivityTimer();
                     renderData();
                     if (isManualRefresh) showToast("Data berhasil diperbarui!", "success");
@@ -2776,7 +3238,8 @@ function resolveAutoSelectedDateAndTarget(validDateCols, targetOptions) {
 
             // UI UNTUK TABEL DATA GAINER LOOSER
 contentArea.innerHTML = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 25px; margin-bottom: 15px;">
+    <div id="gl-pdp-banner"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
         <div class="section-subtitle" style="margin: 0;">Data Gainer & Looser</div>
         <button class="export-btn" onclick="exportExcelGL()" style="background-color: #10b981; color: white; border: none; padding: 8px 16px;">
             📊 Download Excel
@@ -2855,12 +3318,13 @@ contentArea.innerHTML = `
                                     <th>Role</th>
                                     <th>Status Akun</th>
                                     <th>Terakhir Aktif</th>
+                                    <th>Akses UU PDP &amp; WA</th>
                                     <th>Reset Password</th>
                                     <th>Aksi Super User</th>
                                 </tr>
                             </thead>
                             <tbody id="um-table-body">
-                                <tr><td colspan="9" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
+                                <tr><td colspan="10" style="text-align:center; padding:20px;">Memuat daftar user...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -5705,6 +6169,10 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
 
         document.addEventListener("keydown", function(e) {
             if (e.key === "Escape") {
+                const umPdp = document.getElementById("um-pdp-overlay");
+                if (umPdp && umPdp.style.display === "flex") { closeUmPdpModal(); return; }
+                const pdpUnlock = document.getElementById("pdp-unlock-overlay");
+                if (pdpUnlock && pdpUnlock.style.display === "flex") { closePdpUnlockModal(); return; }
                 let overlay = document.getElementById("gl-popup-overlay");
                 if (overlay && overlay.style.display === "flex") {
                     closeGainLossPopup();
@@ -5717,7 +6185,9 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
             let summaryBar = document.getElementById("gl-popup-summary-bar");
             if (!tbody) return;
 
-            let glData = (RAW && RAW.gainloss) ? RAW.gainloss : null;
+            let glData = getActiveGainLossData();
+            let maskedMode = isGainLossMasked();
+            renderPdpBanners();
             if (!glData || glData.length < 2) {
                 tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:24px; color:var(--text-muted);">Data Gainer & Looser belum tersedia dari server.</td></tr>`;
                 if (summaryBar) summaryBar.innerHTML = `<span>Data Gainer & Looser kosong.</span>`;
@@ -5782,7 +6252,7 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
                 if (fProduk !== "ALL" && produk !== fProduk) continue;
 
                 if (searchQuery) {
-                    let hay = `${cif} ${nama} ${cabang} ${segmen} ${produk}`.toLowerCase();
+                    let hay = maskedMode ? `${cif} ${cabang} ${segmen} ${produk}`.toLowerCase() : `${cif} ${nama} ${cabang} ${segmen} ${produk}`.toLowerCase();
                     if (!hay.includes(searchQuery)) continue;
                 }
 
@@ -5792,7 +6262,9 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
                 let deltaSaldo = (row[13] !== undefined && row[13] !== "") ? rawDelta : (valAkhir - valPembanding);
 
                 let pctChange = 0;
-                if (valPembanding !== 0) {
+                if (maskedMode && row[14] !== undefined && row[14] !== "" && !isNaN(Number(row[14]))) {
+                    pctChange = Number(row[14]);
+                } else if (valPembanding !== 0) {
                     pctChange = ((valAkhir - valPembanding) / Math.abs(valPembanding)) * 100;
                 } else if (valAkhir > 0) {
                     pctChange = 100;
@@ -5838,16 +6310,26 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
                 let pctColor = item.pctChange >= 0 ? "green" : "red";
                 let formattedPct = item.pctChange.toFixed(2).replace('.', ',');
 
+                let namaCell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">NASABAH TERSENSOR</span>`
+                    : `<b>${escapeHtml(item.nama)}</b>`;
+                let bal1Cell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">••••••••••</span>`
+                    : formatRupiah(item.valPembanding);
+                let bal2Cell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">••••••••••</span>`
+                    : formatRupiah(item.valAkhir);
+
                 tbodyHtml += `
                     <tr>
                         <td><b>${index + 1}</b></td>
-                        <td>${item.cif}</td>
-                        <td><b>${item.nama}</b></td>
-                        <td>${item.cabang}</td>
-                        <td>${item.segmen}</td>
-                        <td>${item.produk}</td>
-                        <td style="text-align:right;">${formatRupiah(item.valPembanding)}</td>
-                        <td style="text-align:right;">${formatRupiah(item.valAkhir)}</td>
+                        <td>${escapeHtml(item.cif)}</td>
+                        <td>${namaCell}</td>
+                        <td>${escapeHtml(item.cabang)}</td>
+                        <td>${escapeHtml(item.segmen)}</td>
+                        <td>${escapeHtml(item.produk)}</td>
+                        <td style="text-align:right;">${bal1Cell}</td>
+                        <td style="text-align:right;">${bal2Cell}</td>
                         <td style="text-align:right;"><b class="${diffColor}">${formatRupiah(item.deltaSaldo)}</b></td>
                         <td style="text-align:center;"><span class="badge-cell ${pctColor}">${formattedPct}%</span></td>
                     </tr>
@@ -5862,6 +6344,9 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
             if (!table) {
                 showToast("Data tabel belum tersedia!", "warning");
                 return;
+            }
+            if (isGainLossMasked()) {
+                showToast("Export dilakukan dalam mode tersensor UU PDP.", "warning", 4000);
             }
             let periodKey = document.getElementById("gl-popup-periode").value || "DTD_H2";
             let outletLabel = (document.getElementById("gl-popup-outlet-label").innerText || "Semua_Cabang").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -5879,9 +6364,11 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
         }
 
         function renderGainLossDashboard() {
-            let glData = RAW.gainloss;
+            let glData = getActiveGainLossData();
+            let maskedMode = isGainLossMasked();
+            renderPdpBanners();
             if (!glData || glData.length < 2) {
-                document.getElementById("gl-table-body").innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Data Gainer & Looser belum tersedia.</td></tr>`;
+                document.getElementById("gl-table-body").innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">Data Gainer & Looser belum tersedia.</td></tr>`;
                 return;
             }
 
@@ -5973,7 +6460,9 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
                 if (fProduk !== "ALL" && produk !== fProduk) continue;
 
                 let pctChange = 0;
-                if (valPembanding !== 0) {
+                if (maskedMode && row[14] !== undefined && row[14] !== "" && !isNaN(Number(row[14]))) {
+                    pctChange = Number(row[14]);
+                } else if (valPembanding !== 0) {
                     pctChange = ((valAkhir - valPembanding) / Math.abs(valPembanding)) * 100;
                 } else if (valAkhir > 0) {
                     pctChange = 100;
@@ -6012,16 +6501,26 @@ if (statusCIO !== "CASH IN" && statusCIO !== "CASH OUT") continue;
                 // Memunculkan 2 desimal koma untuk % Perubahan (contoh: -20,98% bukan -21%)
                 let formattedPct = item.pctChange.toFixed(2).replace('.', ',');
 
+                let namaCell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">NASABAH TERSENSOR</span>`
+                    : `<b>${escapeHtml(item.nama)}</b>`;
+                let bal1Cell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">••••••••••</span>`
+                    : formatRupiah(item.valPembanding);
+                let bal2Cell = maskedMode
+                    ? `<span class="pdp-blur" title="Disensor sesuai UU PDP">••••••••••</span>`
+                    : formatRupiah(item.valAkhir);
+
                 tbodyHtml += `
     <tr>
         <td><b>${index + 1}</b></td>
-        <td>${item.cif}</td>
-        <td><b>${item.nama}</b></td>
-        <td>${item.cabang}</td>
-        <td>${item.segmen}</td>
-        <td>${item.produk}</td> <!-- Tambahan Jenis Produk -->
-        <td>${formatRupiah(item.valPembanding)}</td>
-        <td>${formatRupiah(item.valAkhir)}</td>
+        <td>${escapeHtml(item.cif)}</td>
+        <td>${namaCell}</td>
+        <td>${escapeHtml(item.cabang)}</td>
+        <td>${escapeHtml(item.segmen)}</td>
+        <td>${escapeHtml(item.produk)}</td> <!-- Tambahan Jenis Produk -->
+        <td>${bal1Cell}</td>
+        <td>${bal2Cell}</td>
         <td><b class="${diffColor}">${formatRupiah(item.deltaSaldo)}</b></td>
         <td><span class="badge-cell ${pctColor}">${formattedPct}%</span></td>
     </tr>
@@ -6036,6 +6535,9 @@ document.getElementById("gl-table-body").innerHTML = tbodyHtml || `<tr><td colsp
     if (!table) {
         showToast("Data tabel belum tersedia!", "warning");
         return;
+    }
+    if (isGainLossMasked()) {
+        showToast("Export dilakukan dalam mode tersensor UU PDP.", "warning", 4000);
     }
 
     // Convert tabel HTML langsung ke format workbook Excel
@@ -6395,7 +6897,7 @@ let ALL_MANAGED_USERS = [];
             if (!tbody) return;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data user sesuai filter.</td></tr>`;
                 return;
             }
 
@@ -6430,9 +6932,15 @@ let ALL_MANAGED_USERS = [];
                     ? `<span class="badge-cell" style="background:#e0e7ff; color:#3730a3;">Minta Reset PW</span>`
                     : `<span style="color:var(--text-muted); font-size:12px;">-</span>`;
 
+                const pdpBadge = u.canUnmask
+                    ? `<span class="badge-cell green" style="font-size:10.5px; min-width:auto;">Re-Auth Direct</span>`
+                    : `<span class="badge-cell" style="background:#e0f2fe; color:#0369a1; font-size:10.5px; min-width:auto;">OTP WA</span>`;
+                const waText = u.waNumber ? escapeHtml(u.waNumber) : `<span style="color:#b45309; font-style:italic;">Belum ada WA</span>`;
+                const pdpCellHtml = `<div style="display:flex; flex-direction:column; align-items:flex-start; gap:3px; font-size:11px;">${pdpBadge}<span>${waText}</span></div>`;
+
                 let actionBtns = "";
                 if (USER_INFO && safeId === USER_INFO.username) {
-                    actionBtns = `<span style="font-size:11px; color:var(--text-muted); font-style:italic;">Akun Anda</span>`;
+                    actionBtns = `<span style="font-size:11px; color:var(--text-muted); font-style:italic; margin-right:6px;">Akun Anda</span>`;
                 } else {
                     if (st === "PENDING") {
                         actionBtns += `<button class="act-btn act-approve" onclick="handleUpdateUserStatus('${safeId}', 'APPROVED')">✓ Setujui</button>`;
@@ -6448,6 +6956,7 @@ let ALL_MANAGED_USERS = [];
                         actionBtns += `<button class="act-btn act-reject" onclick="handleResetApproval('${safeId}', 'REJECT')">Tolak Reset</button>`;
                     }
                 }
+                actionBtns += `<button class="act-btn" style="background:#334155; color:#fff; margin-top:3px;" onclick="openUmPdpModal('${safeId}')">⚙️ Atur PDP/WA</button>`;
 
                 return `
                     <tr>
@@ -6458,11 +6967,69 @@ let ALL_MANAGED_USERS = [];
                         <td><b>${safeRole}</b></td>
                         <td>${statusBadge}</td>
                         <td>${lastActiveHtml}</td>
+                        <td>${pdpCellHtml}</td>
                         <td>${resetBadge}</td>
                         <td>${actionBtns}</td>
                     </tr>
                 `;
             }).join("");
+        }
+
+        function openUmPdpModal(targetId) {
+            const u = ALL_MANAGED_USERS.find(x => String(x.username).trim() === String(targetId).trim());
+            if (!u) return;
+            const overlay = document.getElementById("um-pdp-overlay");
+            if (!overlay) return;
+            document.getElementById("um-pdp-target-id").value = String(u.username).trim();
+            document.getElementById("um-pdp-user-label").innerHTML = `Mengatur user: <b>${escapeHtml(u.nama)}</b> (ID: <b>${escapeHtml(u.username)}</b> • ${escapeHtml(u.role)})`;
+            document.getElementById("um-pdp-wa").value = u.waNumber || "";
+            const cb = document.getElementById("um-pdp-can-unmask");
+            const isSu = String(u.role || "").toUpperCase() === "SUPERUSER";
+            cb.checked = isSu || Boolean(u.canUnmask);
+            cb.disabled = isSu;
+            overlay.style.display = "flex";
+        }
+
+        function closeUmPdpModal() {
+            const overlay = document.getElementById("um-pdp-overlay");
+            if (overlay) overlay.style.display = "none";
+        }
+
+        async function saveUmPdpSettings() {
+            const targetUser = document.getElementById("um-pdp-target-id").value.trim();
+            const waNumber = document.getElementById("um-pdp-wa").value.trim();
+            const canUnmask = Boolean(document.getElementById("um-pdp-can-unmask").checked);
+            if (!targetUser) return;
+            if (waNumber && (waNumber.length < 10 || waNumber.length > 15)) {
+                showToast("Format Nomor WhatsApp tidak valid (contoh: 081234567890).", "warning");
+                return;
+            }
+            showLoading(true);
+            try {
+                const meta = await collectClientMeta();
+                const res = await callAuthAPI({
+                    action: "updateUserPdpSettings",
+                    token: SESSION_TOKEN,
+                    targetUser: targetUser,
+                    waNumber: waNumber,
+                    canUnmask: canUnmask,
+                    meta: meta
+                });
+                if (res.status === "unauthorized") { closeUmPdpModal(); return handleUnauthorized(); }
+                showToast(res.message || "Pengaturan disimpan.", res.status === "sukses" ? "success" : "error");
+                if (res.status === "sukses") {
+                    closeUmPdpModal();
+                    if (USER_INFO && targetUser === USER_INFO.username) {
+                        USER_INFO.canUnmaskDirect = USER_ROLE === "SUPERUSER" || canUnmask;
+                        USER_INFO.hasWaNumber = Boolean(waNumber);
+                    }
+                    await loadUserManagementData();
+                }
+            } catch (e) {
+                showToast("Gagal menyimpan pengaturan UU PDP.", "error");
+            } finally {
+                showLoading(false);
+            }
         }
 
         async function handleUpdateUserStatus(targetUser, newStatus) {
@@ -7251,7 +7818,13 @@ const parsedDpkGiroSnap = parsePipelineDPKRows(RAW.pipeline_dpk_giro || []);
                     }
                 }
                 glCandidates.sort((a, b) => a.deltaM - b.deltaM);
-                topLoosers.push(...glCandidates.slice(0, 3));
+                // UU PDP: Anonimkan nama nasabah sebelum dikirim ke API eksternal Gemini AI
+                topLoosers.push(...glCandidates.slice(0, 3).map((item, idx) => ({
+                    nama: `Nasabah Top Looser #${idx + 1} (${item.produk || "DPK"})`,
+                    cabang: item.cabang,
+                    produk: item.produk,
+                    deltaM: item.deltaM
+                })));
             }
 
             return {
